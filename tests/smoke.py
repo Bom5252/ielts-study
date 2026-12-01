@@ -53,6 +53,7 @@ def mock_gh(ctx, status=200, essays=None, puts=None):
     def h(route):
         r = route.request; u = r.url
         if status != 200: return route.fulfill(status=status, body="{}")
+        if "/contents/" not in u: return route.fulfill(status=200, content_type="application/json", body="{}")
         if r.method == "PUT":
             if puts is not None: puts.append(json.loads(r.post_data))
             return route.fulfill(status=201, content_type="application/json", body=json.dumps({"content": {"sha": "new"}}))
@@ -75,6 +76,10 @@ def sync(b, url):
     mock_gh(ctx2, status=401); p2 = ctx2.new_page(); p2.set_default_timeout(4000)
     p2.goto(url + "#log"); p2.wait_for_timeout(600)
     check("401 → 토큰 안내 문구", "토큰이 맞지 않거나" in p2.inner_text("#syncStatus"))
+    ctx3 = b.new_context(); ctx3.add_init_script("localStorage.clear();" + tok)
+    mock_gh(ctx3, status=404); p3 = ctx3.new_page(); p3.set_default_timeout(4000)
+    p3.goto(url + "#log"); p3.wait_for_timeout(600)
+    check("404(저장소 없음·권한 없음) → 저장소 안내", "저장소를 찾을 수 없어요" in p3.inner_text("#syncStatus"), p3.inner_text("#syncStatus"))
     p2.goto(url + "#writing"); p2.wait_for_timeout(400)
     check("401이어도 화면 정상", "기록 탭" in p2.inner_text("main"))
 
@@ -156,6 +161,8 @@ def rebuild(b, url):
     for inp in p.locator(".rb input.blank-in").all():
         ans = inp.get_attribute("data-a"); inp.fill("wrong answer" if ans == "This is because" else ans.upper() + ".")
     p.click("[data-act=rbCheck]"); p.wait_for_timeout(100)
+    cg = p.locator(".rb .good", has_text="community gardens").count()
+    check("문장 속 형태(복수형)로 쓴 답 정답", cg == 1)
     check("채점: 틀린 것 정답 표시", "This is because" in p.inner_text(".rb .bad"))
     st = p.evaluate("progress.srs.cards['901|This is because']")
     check("틀린 표현 카드 box 0·지금 복습", st and st["box"] == 0 and st["due"] <= p.evaluate("Date.now()"), st)

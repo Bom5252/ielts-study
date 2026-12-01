@@ -179,9 +179,9 @@ function applyEdits(e,ed){const c=JSON.parse(JSON.stringify(e));if(!ed)return c;
 function cardsOf(essays){const out=[];for(const e of essays)e.expressions.forEach((x,i)=>out.push({id:e.id+"|"+x.en,e:e.id,x:i}));return out}
 function clozeOf(e,i){const x=e.expressions[i];if(!x)return null;
  const ps=x.p!=null&&e.paragraphs[x.p]?[e.paragraphs[x.p],...e.paragraphs]:e.paragraphs;
- for(const p of ps)for(const s of p.sentences){const re=reOf(x);if(!re)return null;const m=re.exec(s);if(m)return {before:s.slice(0,m.index),after:s.slice(m.index+m[0].length),answer:x.en}}
+ for(const p of ps)for(const s of p.sentences){const re=reOf(x);if(!re)return null;const m=re.exec(s);if(m)return {before:s.slice(0,m.index),after:s.slice(m.index+m[0].length),answer:m[0],en:x.en}}
  return null}
-function normAns(s){return String(s||"").toLowerCase().replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim()}
+function normAns(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019\u02bc`\u00b4]/g,"'").toLowerCase().replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim()}
 function isCorrect(input,answer){const a=normAns(input);return !!a&&a===normAns(answer)}
 function grade(srs,id,g,now){const s=srs.cards[id]||{box:0,due:0,seen:0};let box=s.box;if(g===0)box=0;else if(g===2)box=Math.min(box+1,5);
  const due=g===0?now:now+Math.max(1,INTERVAL[box])*DAY*(g===1?.5:1);srs.cards[id]={box,due:Math.round(due),seen:s.seen+1};return srs.cards[id]}
@@ -222,9 +222,10 @@ const b64enc=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.le
 async function getJson(path){const r=await gh(path);if(r.status===404)return {data:null,sha:null};if(!r.ok)throw new Error(r.status);const j=await r.json();return {data:JSON.parse(b64dec(j.content)),sha:j.sha}}
 function syncError(e){const c=String(e.message||e);status=c==="401"?"토큰이 맞지 않거나 만료됐어요.":c==="404"?"저장소를 찾을 수 없어요. 이름과 토큰 권한을 확인해 주세요.":"동기화 실패 ("+c+"). 인터넷 연결을 확인해 주세요."}
 async function pull(){if(!sync.token)return;
- try{const e=await getJson("essays.json");if(Array.isArray(e.data)){rawEssays=e.data;LS.set("essays",rawEssays)}
+ try{const rr=await fetch("https://api.github.com/repos/"+sync.repo,{headers:{"Authorization":"Bearer "+sync.token,"Accept":"application/vnd.github+json"},cache:"no-store"});if(!rr.ok)throw new Error(rr.status);
+  const e=await getJson("essays.json");if(Array.isArray(e.data)){rawEssays=e.data;LS.set("essays",rawEssays)}
   const p=await getJson("progress.json");progress=mergeProgress(progress,p.data);sync.sha=p.sha;LS.set("progress",progress);
-  sync.at=Date.now();LS.set("sync",sync);status="동기화됨 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
+  sync.at=Date.now();LS.set("sync",sync);status=(e.data?"동기화됨 · ":"저장소에 essays.json이 아직 없어요 · ")+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
  catch(e){syncError(e)}render()}
 async function push(){if(!sync.token)return;
  try{const cur=await getJson("progress.json");progress=mergeProgress(progress,cur.data);LS.set("progress",progress);
@@ -342,9 +343,9 @@ function vRebuild(id){if(!id){const es=essays();return `<h1>다시 짜보기</h1
  if(rb.step===1)body=`<h2>1. 문단 순서</h2><p class="mute small">한국어 개요를 에세이 순서대로 눌러 주세요.</p>${rb.miss?`<p class="small" style="color:var(--coral)">순서가 달라요. 다시 골라 보세요.</p>`:""}${pickHtml(rb.items,rb.shuf,rb.got)}`;
  else if(rb.step===2)body=`<h2>2. 문장 순서 · ${esc(rb.bodyLabel)}</h2><p class="mute small">이 문단의 영어 문장을 순서대로 눌러 주세요.</p>${rb.miss?`<p class="small" style="color:var(--coral)">순서가 달라요. 다시 골라 보세요.</p>`:""}${pickHtml(rb.sents,rb.shuf,rb.got)}`;
  else{const seen=new Set();let n=0;
-  const paras=e.paragraphs.map(p=>`<p class="en" style="line-height:2">${highlight(p.sentences.join(" "),e.expressions).map(s=>{if(s.x===undefined||seen.has(s.x))return esc(s.t);seen.add(s.x);n++;const x=e.expressions[s.x];const v=rb.answers[s.x]||"";
-   if(!rb.checked)return `<input class="field blank-in" data-x="${s.x}" data-a="${esc(x.en)}" value="${esc(v)}" placeholder="${esc(x.ko)}" size="${Math.max(8,x.en.length)}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
-   return isCorrect(v,x.en)?`<b class="good">${esc(x.en)}</b>`:`<span class="bad"><s>${esc(v||"—")}</s> <b>${esc(x.en)}</b></span>`}).join("")}</p>`).join("");
+  const paras=e.paragraphs.map(p=>`<p class="en" style="line-height:2">${highlight(p.sentences.join(" "),e.expressions).map(s=>{if(s.x===undefined||seen.has(s.x))return esc(s.t);seen.add(s.x);n++;const x=e.expressions[s.x];const v=rb.answers[s.x]||"";(rb.forms=rb.forms||{})[s.x]=s.t;
+   if(!rb.checked)return `<input class="field blank-in" data-x="${s.x}" data-a="${esc(s.t)}" value="${esc(v)}" placeholder="${esc(x.ko)}" size="${Math.max(8,x.en.length)}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+   const okv=isCorrect(v,s.t)||isCorrect(v,x.en);return okv?`<b class="good">${esc(s.t)}</b>`:`<span class="bad"><s>${esc(v||"—")}</s> <b>${esc(s.t)}</b></span>`}).join("")}</p>`).join("");
   body=`<h2>3. 표현 빈칸</h2><p class="mute small">빈칸의 한국어 힌트를 보고 영어 표현을 써 주세요. 대소문자와 문장부호는 신경 쓰지 않아도 돼요.</p><div class="card" style="margin-top:10px">${paras}</div>
   ${rb.checked?`<div class="card" style="margin-top:14px"><p class="big" style="font-size:44px">${rb.score}<span class="mute" style="font-size:.4em"> / ${n}</span></p><p>틀린 표현은 오늘 카드 복습에 먼저 나와요.</p><div class="btns"><button data-act="rbAgain">처음부터 다시</button><a class="btn pri" href="#cards">카드 복습</a></div></div>`:`<div class="btns"><button class="pri" data-act="rbCheck">채점하기</button></div>`}`}
  return `<h1>#${esc(e.id)} 다시 짜보기</h1>${subNav("rebuild")}<p class="mute">${esc(e.topicKo)} · <a href="#essay-${esc(e.id)}">에세이 보기</a></p><div class="rb">${body}</div>`}
@@ -378,7 +379,7 @@ const ACT={
  rbPick(b){const k=+b.dataset.k;if(k===rb.got){rb.got++;rb.miss=false;const len=rb.step===1?rb.items.length:rb.sents.length;
    if(rb.got>=len){rb.step++;rb.got=0;rb.miss=false;if(rb.step===2&&rb.sents.length<2)rb.step=3;if(rb.step===2)rb.shuf=shuffle(rb.sents.map((_,i)=>i))}}else rb.miss=true;render()},
  rbCheck(){const e=essayById(rb.id);document.querySelectorAll(".rb input.blank-in").forEach(i=>rb.answers[i.dataset.x]=i.value);
-   let ok=0;for(const k in rb.answers){const x=e.expressions[k];if(isCorrect(rb.answers[k],x.en))ok++;else{const id=e.id+"|"+x.en;const s=progress.srs.cards[id]||{seen:0};progress.srs.cards[id]={box:0,due:Date.now(),seen:(s.seen||0)+1}}}
+   let ok=0;for(const k in rb.answers){const x=e.expressions[k];if(isCorrect(rb.answers[k],x.en)||isCorrect(rb.answers[k],(rb.forms||{})[k]))ok++;else{const id=e.id+"|"+x.en;const s=progress.srs.cards[id]||{seen:0};progress.srs.cards[id]={box:0,due:Date.now(),seen:(s.seen||0)+1}}}
    rb.score=ok;rb.checked=true;const r=progress.rebuild[e.id]||(progress.rebuild[e.id]={dates:[],score:0});const d=ymd(Date.now());if(!r.dates.includes(d))r.dates.push(d);r.score=Math.max(r.score||0,ok);addLog("rebuild",{id:e.id,score:ok});render();scrollTo(0,0)},
  rbAgain(){startRb(essayById(rb.id));render()},
  backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
