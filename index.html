@@ -166,6 +166,8 @@ button.chip{min-height:34px;font-size:14px;border-radius:999px;padding:0 12px}
 .wdiff{line-height:1.9}
 .ko-tr{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg)}
 .review li{margin:4px 0}
+.link-btn{min-height:32px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:13px}
+.link-btn:hover{background:var(--soft)}.link-btn.danger{color:var(--coral)}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
 </head>
@@ -207,7 +209,7 @@ function mergeProgress(l,r){const m=JSON.parse(JSON.stringify(l||{}));r=r||{};
  m.srs=m.srs||{cards:{}};m.srs.cards=m.srs.cards||{};const rc=(r.srs&&r.srs.cards)||{};
  for(const k in rc){const x=m.srs.cards[k],y=rc[k];if(!x||(y.seen||0)>(x.seen||0)||((y.seen||0)===(x.seen||0)&&(y.due||0)>(x.due||0)))m.srs.cards[k]=y}
  m.logs=m.logs||{};for(const d in r.logs||{}){const mine=m.logs[d]||[];const seen=new Set(mine.map(e=>e.at+"|"+e.what));m.logs[d]=mine.concat(r.logs[d].filter(e=>!seen.has(e.at+"|"+e.what))).sort((a,b)=>a.at-b.at).slice(-300)}
- for(const [key,t] of [["bmMeta","t"],["edits","u"],["write","u"]]){m[key]=m[key]||{};for(const k in r[key]||{}){const x=m[key][k],y=r[key][k];if(!x||(y[t]||0)>(x[t]||0))m[key][k]=y}}
+ for(const [key,t] of [["bmMeta","t"],["edits","u"],["write","u"],["vnotes","u"]]){m[key]=m[key]||{};for(const k in r[key]||{}){const x=m[key][k],y=r[key][k];if(!x||(y[t]||0)>(x[t]||0))m[key][k]=y}}
  m.rebuild=m.rebuild||{};for(const k in r.rebuild||{}){const x=m.rebuild[k],y=r.rebuild[k];if(!x){m.rebuild[k]=y;continue}x.dates=[...new Set([...(x.dates||[]),...(y.dates||[])])].sort();if((y.score||0)>(x.score||0))x.score=y.score}
  for(const k in r)if(!(k in m))m[k]=r[k];
  return m}
@@ -222,7 +224,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const KIND={link:"연결어",topic:"주제 어휘",frame:"문장 틀"};
 
 let rawEssays=LS.get("essays",[]);
-let progress=Object.assign({srs:{cards:{}},logs:{},bmMeta:{},edits:{},rebuild:{},write:{}},LS.get("progress",{}));
+let progress=Object.assign({srs:{cards:{}},logs:{},bmMeta:{},edits:{},rebuild:{},write:{},vnotes:{}},LS.get("progress",{}));
 let sync=Object.assign({repo:"bom5252/ielts-study-data",token:"",sha:null,at:0},LS.get("sync",{}));
 let status="";
 
@@ -286,8 +288,16 @@ function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14)
  <div class="btns"><button class="pri" data-act="saveSync">저장하고 동기화</button><button data-act="syncNow">지금 동기화</button></div>
  <p class="sync" id="syncStatus">${esc(status||(sync.at?"마지막 동기화 "+new Date(sync.at).toLocaleString("ko-KR"):"아직 동기화하지 않았어요."))}</p></div>
  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">백업</h2><div class="btns" style="padding-top:0"><button data-act="backup">백업 파일 받기</button><label class="btn">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label></div></div>
- <h2>최근 기록</h2>${ds.length?`<div class="list">${ds.map(d=>{const es=progress.logs[d];const c=k=>es.filter(e=>e.what===k).length;return `<div class="card" style="padding:14px 18px"><b>${d}</b> <span class="mute small">카드 ${c("card")} · 다시 짜보기 ${c("rebuild")} · 써보기 ${c("write")}</span></div>`}).join("")}</div>`:`<div class="empty">아직 기록이 없어요.</div>`}`}
+ <h2>최근 기록</h2>${ds.length?`<div class="list">${ds.map(d=>{const es=progress.logs[d];const c=k=>es.filter(e=>e.what===k).length;return `<div class="card" style="padding:14px 18px"><b>${d}</b> <span class="mute small">카드 ${c("card")} · 다시 짜보기 ${c("rebuild")} · 써보기 ${c("write")} · 영상 메모 ${c("vnote")}</span></div>`}).join("")}</div>`:`<div class="empty">아직 기록이 없어요.</div>`}`}
 
+/* ---------- 영상 메모 ---------- */
+const vn={edit:null,del:null};
+const fmtT=t=>{const d=new Date(t);return ymd(t)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function vnotesHtml(e){const ns=Object.values(progress.vnotes).filter(n=>n.essay===e.id&&!n.del).sort((a,b)=>b.t-a.t);
+ return `<div class="card vn-box" style="margin-top:10px"><b>영상 메모</b><p class="small mute" style="margin:2px 0 8px">영상에서 기억할 내용, 에세이에 쓸 만한 사례나 수치를 적어 두세요.</p>
+ <textarea id="vnText" placeholder="예: 출소자 재범률, 인상 깊은 사례, 새로 알게 된 표현"></textarea><div class="btns" style="justify-content:flex-start;padding-top:10px"><button class="pri" data-act="vnAdd">메모 남기기</button></div></div>
+ ${ns.map(n=>{const ed=vn.edit===n.id;return `<div class="card vnote" style="margin-top:10px"><div class="row" style="align-items:center;gap:8px"><span class="small mute">${esc(fmtT(n.t))}${n.ed?" · 수정됨":""}</span><span style="margin-left:auto;display:flex;gap:4px">${ed?"":`<button class="link-btn" data-act="vnEdit" data-id="${esc(n.id)}">수정</button><button class="link-btn${vn.del===n.id?" danger":""}" data-act="vnDel" data-id="${esc(n.id)}">${vn.del===n.id?"한 번 더 누르면 삭제":"삭제"}</button>`}</span></div>
+ ${ed?`<textarea id="vnEditText" style="margin-top:8px">${esc(n.text)}</textarea><div class="btns" style="justify-content:flex-start;padding-top:10px"><button class="pri" data-act="vnSave" data-id="${esc(n.id)}">저장</button><button data-act="vnCancel">취소</button></div>`:`<p style="margin:8px 0 0;white-space:pre-wrap">${esc(n.text)}</p>`}</div>`}).join("")}`}
 /* ---------- 에세이 이동 ---------- */
 function neighbors(id){const es=essays(),i=es.findIndex(e=>e.id===id);return {prev:i>0?es[i-1]:null,next:i>=0&&i<es.length-1?es[i+1]:null}}
 function lnavTop(base,back,id){const {prev,next}=neighbors(id);const b=(e,t)=>e?`<a class="lnav-btn" href="#${base}-${esc(e.id)}" title="#${esc(e.id)} ${esc(e.topicKo)}">${t}</a>`:`<span class="lnav-btn off">${t}</span>`;
@@ -332,7 +342,7 @@ function vEssay(id){const e=essayById(id);if(!e)return `<h1>에세이</h1>${subN
   ${ui.adding&&ui.sel?`<div class="addform"><p style="margin:8px 0 4px"><b class="en">${esc(ui.sel.text)}</b></p><input class="field" id="addKo" placeholder="한국어 뜻"><select class="field" id="addKind">${Object.entries(KIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><div class="btns" style="padding-top:10px"><button class="pri" data-act="addSave">저장</button><button data-act="addCancel">취소</button></div></div>`:ui.adding?`<p class="small" style="color:var(--coral);margin:8px 0 0">먼저 영어 문단에서 글자를 드래그해 주세요.</p>`:""}</div>`:""}
  <div class="list" style="margin-top:14px">${paras}</div>
  ${e.review?`<div class="card review" style="margin-top:22px"><h2 style="margin-top:0">이 에세이 평가</h2><p>${esc(e.review.bandKo)}</p>${[["good","좋은 점"],["weak","아쉬운 점"],["tips","내가 쓸 때"]].map(([k,t])=>(e.review[k]||[]).length?`<p style="margin:14px 0 4px"><b>${t}</b></p><ul style="margin:0;padding-left:20px">${e.review[k].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"").join("")}<p class="small mute" style="margin-top:12px">Claude의 추정이에요. 실제 채점과 다를 수 있어요.</p></div>`:""}
- ${(e.videos||[]).length?`<div class="videos" style="margin-top:22px"><h2 style="margin-top:0">관련 영상</h2><p class="mute small">배경지식을 넓히고 오래 기억하는 데 도움이 되는 영상이에요.</p>${e.videos.map(v=>`<div class="card" style="margin-top:10px"><b>${esc(v.title)}</b>${v.channel?`<span class="mute small"> · ${esc(v.channel)}</span>`:""}${v.noteKo?`<p class="small" style="margin:6px 0 0">${esc(v.noteKo)}</p>`:""}<div class="player" style="margin:12px 0 0"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.youtubeId)}" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><a class="small" href="https://youtu.be/${esc(v.youtubeId)}" target="_blank" rel="noopener">유튜브에서 열기</a></div>`).join("")}</div>`:""}
+ ${(e.videos||[]).length?`<div class="videos" style="margin-top:22px"><h2 style="margin-top:0">관련 영상</h2><p class="mute small">배경지식을 넓히고 오래 기억하는 데 도움이 되는 영상이에요.</p>${e.videos.map(v=>`<div class="card" style="margin-top:10px"><b>${esc(v.title)}</b>${v.channel?`<span class="mute small"> · ${esc(v.channel)}</span>`:""}${v.noteKo?`<p class="small" style="margin:6px 0 0">${esc(v.noteKo)}</p>`:""}<div class="player" style="margin:12px 0 0"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.youtubeId)}" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><a class="small" href="https://youtu.be/${esc(v.youtubeId)}" target="_blank" rel="noopener">유튜브에서 열기</a></div>`).join("")}${vnotesHtml(e)}</div>`:""}
  <div class="btns" style="margin-top:8px"><a class="btn" href="#write-${esc(e.id)}">이 에세이 써보기</a></div>
  ${lnavBottom("essay",e.id)}
  <div id="sheet" class="sheet" ${x?"":"hidden"}>${x?`<div class="row" style="justify-content:space-between;align-items:center"><span class="tag">${KIND[x.kind]||""}</span><span><button data-act="star" class="star" aria-label="북마크">${isBm(bmKey(e.id,x.en))?"★":"☆"}</button><button data-act="closeSheet" aria-label="닫기">✕</button></span></div>
@@ -458,6 +468,11 @@ const ACT={
  wNext(){const e=essayById(wst.id),pr=wProg(e.id,wst.mode);pr.i=(pr.i+1)%sentList(e).length;progress.write[e.id].u=Date.now();Object.assign(wst,{input:"",checked:false,hint:false});save();render()},
  wPrev(){const pr=wProg(wst.id,wst.mode);pr.i=Math.max(0,pr.i-1);progress.write[wst.id].u=Date.now();Object.assign(wst,{input:"",checked:false,hint:false});save();render()},
  wSay(){const e=essayById(wst.id),s=sentList(e)[wProg(e.id,wst.mode).i];speakSent(e,s.pi,s.j,true)},
+ vnAdd(){const t=document.getElementById("vnText").value.trim();if(!t)return;const now=Date.now(),id="v"+now.toString(36)+Math.random().toString(36).slice(2,6);progress.vnotes[id]={id,essay:ui.id,t:now,u:now,text:t};addLog("vnote",{id:ui.id});render()},
+ vnEdit(b){vn.edit=b.dataset.id;vn.del=null;render();const t=document.getElementById("vnEditText");if(t)t.focus()},
+ vnCancel(){vn.edit=null;render()},
+ vnSave(b){const n=progress.vnotes[b.dataset.id],t=document.getElementById("vnEditText").value.trim();if(n&&t){n.text=t;n.ed=Date.now();n.u=Date.now();save()}vn.edit=null;render()},
+ vnDel(b){const id=b.dataset.id;if(vn.del!==id){vn.del=id;render();return}const n=progress.vnotes[id];if(n){n.del=true;n.u=Date.now();save()}vn.del=null;render()},
  backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});

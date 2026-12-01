@@ -37,3 +37,4 @@ test('wordDiff: case, punctuation, curly apostrophe ignored', () => { const d = 
 test('wordDiff: empty input → all missing', () => { assert.ok(L.wordDiff('', 'a b').every(x=>x.t==='miss')); });
 test('diffScore: share of model words matched', () => { assert.equal(L.diffScore(L.wordDiff('a b', 'a b c d')), 0.5); assert.equal(L.diffScore(L.wordDiff('a b', 'a b')), 1); });
 test('mergeProgress: write progress newest u wins', () => { const m = L.mergeProgress({write:{'901':{u:1,copy:{i:2}}}}, {write:{'901':{u:5,copy:{i:7}},'902':{u:1}}}); assert.equal(m.write['901'].copy.i, 7); assert.ok(m.write['902']); });
+test('mergeProgress: video notes newest u wins, deletions kept', () => { const m = L.mergeProgress({vnotes:{a:{id:'a',text:'old',u:1},b:{id:'b',text:'x',u:3}}}, {vnotes:{a:{id:'a',text:'new',u:2},b:{id:'b',del:true,u:2},c:{id:'c',text:'c',u:1}}}); assert.equal(m.vnotes.a.text,'new'); assert.ok(!m.vnotes.b.del); assert.ok(m.vnotes.c); });

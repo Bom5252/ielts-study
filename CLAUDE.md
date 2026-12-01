@@ -39,6 +39,7 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
 ## 화면 원칙 (사용자 요청)
 - 영어 문단은 처음에 가린다. 에세이 목록에는 영어 문제를 보이지 않는다.
 - 맨 아래 "관련 영상"(videos: [{youtubeId, title, channel, noteKo}]) — 평가 카드 다음, youtube-nocookie 임베드.
+- 관련 영상 아래 "영상 메모": 댓글처럼 최신순, 수정·삭제(두 번 눌러 삭제). progress.vnotes {id:{id,essay,t,u,text,ed?,del?}}, 병합은 u 최신.
 - 문단 펼치면 "한국어 해석"(sentencesKo), 맨 아래 "이 에세이 평가"(review: bandKo, good, weak, tips — Claude 추정임을 표시).
 - 써보기: 한 문장씩 필사(영어 보고) / 영작(sentencesKo 보고), 단어 단위 비교, 위치는 progress.write에.
 - 듣기: 문단마다 ▶ 듣기(문장 단위로 이어 읽고 읽는 문장 표시), 펼친 문장을 누르면 그 문장만. 브라우저 음성(speechSynthesis), 영국식 목소리 우선, 속도 3단계.

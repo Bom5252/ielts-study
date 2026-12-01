@@ -289,6 +289,29 @@ def nav(b, url):
     check("에세이 맨 아래 다음 카드(주제 표시)", bot.count() == 1 and "손글씨의 쇠퇴" in bot.inner_text())
     check("이동 콘솔 에러 없음", not errs, errs)
 
+def vnotes(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#essay-901")
+    check("영상 아래 메모 칸", p.locator(".videos #vnText").count() == 1)
+    p.fill("#vnText", "출소자 3분의 2가 3년 안에 재체포"); p.click("[data-act=vnAdd]")
+    p.fill("#vnText", "두 번째 메모"); p.click("[data-act=vnAdd]")
+    cards = p.locator(".vnote").all_inner_texts()
+    check("메모 2개, 최신이 위", len(cards) == 2 and "두 번째" in cards[0], cards)
+    check("입력칸 비워짐", p.input_value("#vnText") == "")
+    p.reload(); p.wait_for_timeout(300)
+    check("새로고침 후 유지", p.locator(".vnote").count() == 2)
+    p.locator(".vnote").nth(1).locator("[data-act=vnEdit]").click()
+    p.fill("#vnEditText", "고친 메모"); p.click("[data-act=vnSave]")
+    check("수정 + 수정됨 표시", "고친 메모" in p.inner_text(".vnote >> nth=1") and "수정됨" in p.inner_text(".vnote >> nth=1"))
+    p.locator(".vnote").nth(0).locator("[data-act=vnDel]").click()
+    check("삭제는 한 번 더 확인", p.locator(".vnote").count() == 2 and "한 번 더" in p.inner_text(".vnote >> nth=0"))
+    p.locator(".vnote").nth(0).locator("[data-act=vnDel]").click()
+    check("삭제됨", p.locator(".vnote").count() == 1)
+    p.fill("#vnText", "   "); p.click("[data-act=vnAdd]")
+    check("빈 메모는 저장 안 함", p.locator(".vnote").count() == 1)
+    go(p, "#essay-902"); check("다른 에세이엔 안 보임(영상 없음)", p.locator(".vnote").count() == 0)
+    check("메모 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -298,7 +321,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "nav": nav, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "nav": nav, "vnotes": vnotes, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()
