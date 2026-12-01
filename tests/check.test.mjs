@@ -12,3 +12,4 @@ test('expression count outside 12-20 is only a warning', () => { const r = run('
 test('sentencesKo length mismatch fails', () => { const b = structuredClone(F); b[0].paragraphs[1].sentencesKo.pop(); const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /sentencesKo/); });
 test('missing sentencesKo or review is a warning only', () => { const b = structuredClone(F); delete b[0].paragraphs[0].sentencesKo; delete b[0].review; const r = run(tmp(b)); assert.equal(r.status, 0); assert.match(r.stdout, /warn.*sentencesKo/); assert.match(r.stdout, /warn.*review/); });
 test('review with wrong shape fails', () => { const b = structuredClone(F); b[0].review = {good: 'x'}; const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /review/); });
+test('bad video id fails', () => { const b = structuredClone(F); b[0].videos[0].youtubeId = 'https://youtu.be/x'; const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /video/); });

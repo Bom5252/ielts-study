@@ -201,7 +201,15 @@
    "tips": [
     "본론마다 예시 한 문장을 넣어 보자."
    ]
-  }
+  },
+  "videos": [
+   {
+    "youtubeId": "abcdefghijk",
+    "title": "Fake talk about parks",
+    "channel": "Test",
+    "noteKo": "공원과 공동체에 관한 가짜 영상"
+   }
+  ]
  },
  {
   "id": "902",

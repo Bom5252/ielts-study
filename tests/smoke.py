@@ -22,7 +22,8 @@ def page_with(browser, url, essays=True, extra=None):
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     init = "localStorage.clear();" if not essays else f"if(!sessionStorage.seeded){{localStorage.clear();localStorage.setItem('ielts.essays',{json.dumps(json.dumps(FIX))});sessionStorage.seeded=1}}"
     if extra: init += extra
-    ctx.add_init_script(init)
+    ctx.add_init_script("if(window===window.top){" + init + "}")
+    ctx.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(status=200, body=""))
     p = ctx.new_page(); errs = []
     p.on("pageerror", lambda e: errs.append(str(e)))
     p.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errs.append(m.text))
@@ -230,7 +231,12 @@ def extras(b, url):
     check("해석 내용", "신선한 농산물" in p.locator(".para").nth(1).locator(".ko-tr").inner_text())
     rv = p.inner_text(".review")
     check("평가 카드 맨 아래", "이 에세이 평가" in rv and "예시가 부족하다" in rv and "예시 한 문장" in rv)
-    go(p, "#essay-902"); check("평가 없으면 카드 없음", p.locator(".review").count() == 0)
+    vids = p.locator(".videos iframe")
+    check("관련 영상 임베드", vids.count() == 1 and "abcdefghijk" in vids.first.get_attribute("src"))
+    check("영상은 평가 다음(맨 아래)", p.evaluate("(()=>{const r=document.querySelector('.review'),v=document.querySelector('.videos');return !!(r&&v&&(r.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING))})()"))
+    check("영상 메모·제목", "가짜 영상" in p.inner_text(".videos") and "Fake talk" in p.inner_text(".videos"))
+    go(p, "#essay-902"); check("영상 없으면 섹션 없음", p.locator(".videos").count() == 0)
+    check("평가 없으면 카드 없음", p.locator(".review").count() == 0)
     check("평가·해석 콘솔 에러 없음", not errs, errs)
 
 def write(b, url):

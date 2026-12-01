@@ -23,6 +23,7 @@ for (const e of essays) {
   });
   if (!e.review) warns.push(`${at}: warn missing review`);
   else { const r = e.review; if (typeof r.bandKo !== 'string' || !['good', 'weak', 'tips'].every(k => Array.isArray(r[k]) && r[k].every(t => typeof t === 'string' && t))) errs.push(`${at}: review needs bandKo (text) and good/weak/tips (lists of text)`); }
+  for (const v of e.videos || []) if (!/^[\w-]{11}$/.test(v.youtubeId || '') || !v.title) errs.push(`${at}: video needs an 11-character youtubeId and a title`);
   const ex = e.expressions || [];
   if (ex.length < 12 || ex.length > 20) warns.push(`${at}: warn ${ex.length} expressions (aim 12-20)`);
   for (const x of ex) {

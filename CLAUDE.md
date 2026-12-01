@@ -20,6 +20,7 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
      - `outlineKo`: 문단 내용 한국어 한 줄 (다시 짜보기에서 순서 맞추기에 쓰임, 서로 구별되게)
      - `sentences`: 영어 문장 배열, 원문 그대로 한 문장씩
      - `sentencesKo`: 문장마다 자연스러운 한국어 해석 (개수 같게, 영작 연습 문제로 쓰임)
+   - `videos`(선택): 사용자가 준 관련 영상 [{youtubeId(11자), title, channel, noteKo(내용 요약 + 에세이에 쓸 만한 점)}]
    - `review`: {bandKo: 밴드 판단 한두 문장(추정임을 밝힘), good: [], weak: [], tips: []} — 솔직하게, 아쉬운 점은 구체적으로
    - `expressions`: **12~20개**, 세 종류가 고루 섞이게
      - `kind`: `link`(연결어) / `topic`(주제 어휘·콜로케이션) / `frame`(다른 주제에도 쓰는 문장 틀)
@@ -37,6 +38,7 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
 
 ## 화면 원칙 (사용자 요청)
 - 영어 문단은 처음에 가린다. 에세이 목록에는 영어 문제를 보이지 않는다.
+- 맨 아래 "관련 영상"(videos: [{youtubeId, title, channel, noteKo}]) — 평가 카드 다음, youtube-nocookie 임베드.
 - 문단 펼치면 "한국어 해석"(sentencesKo), 맨 아래 "이 에세이 평가"(review: bandKo, good, weak, tips — Claude 추정임을 표시).
 - 써보기: 한 문장씩 필사(영어 보고) / 영작(sentencesKo 보고), 단어 단위 비교, 위치는 progress.write에.
 - 듣기: 문단마다 ▶ 듣기(문장 단위로 이어 읽고 읽는 문장 표시), 펼친 문장을 누르면 그 문장만. 브라우저 음성(speechSynthesis), 영국식 목소리 우선, 속도 3단계.
