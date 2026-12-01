@@ -1,5 +1,138 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>IELTS 공부</title></head><body>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS 공부</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* (english-review 앱 디자인을 그대로 가져옴)
+   VOICE calm, focused study tool
+   IDEA a clean study notebook: quiet paper, one ink colour for what matters
+   PICTURE the lesson video and the flashcard, nothing competing with them
+   COLOUR neutral paper ground, near-black ink, one deep blue for answers and primary actions, coral only for the mic
+   TYPE Pretendard throughout (Korean + Latin), weights do the work
+   LAYOUT slim white top bar; content max 1040px; two columns above 760px, one below */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f5f3,#111214);--surface:light-dark(#ffffff,#1a1b1e);--ink:light-dark(#18191b,#ececee);--mute:light-dark(#6b6e76,#9a9da6);
+--line:light-dark(#e6e6e2,#2a2c31);--soft:light-dark(#f0f0ec,#222428);
+--blue:light-dark(#2f4ea8,#9db1f2);--blueSoft:light-dark(#eef1fa,#1e2438);--coral:#e5674f;--ok:light-dark(#2f7d5b,#6ccfa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.en{letter-spacing:0}
+.top{background:var(--surface);border-bottom:1px solid var(--line);padding:0 max(4vw,16px);position:sticky;top:0;z-index:10}
+nav{display:flex;gap:2px;flex-wrap:wrap;align-items:center;max-width:1040px;margin:0 auto;min-height:60px}
+nav a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:9px;font-weight:500;font-size:15px}
+nav a:hover{color:var(--ink);background:var(--soft)}
+nav a.on{color:var(--ink);background:var(--soft);font-weight:600}
+nav .brand{margin-right:auto;color:var(--ink);font-weight:700;font-size:16px;padding-left:0;background:none}
+nav .brand:hover{background:none}
+main{max-width:1040px;margin:0 auto;padding:36px max(4vw,16px) 72px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.2;letter-spacing:-.03em;font-weight:700;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;font-weight:700;margin:36px 0 12px;letter-spacing:-.02em}
+p{margin:0 0 10px}
+a{color:var(--blue)}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;position:relative}
+.deck .card{min-height:250px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.12)}
+.rings{display:none}
+.big{font-size:clamp(56px,9vw,84px);font-weight:700;line-height:1;letter-spacing:-.05em;color:var(--ink);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.ko{font-size:clamp(21px,2.6vw,25px);font-weight:700;line-height:1.45;letter-spacing:-.025em;margin:10px 0 16px}
+.nfb{margin-top:14px;margin-left:clamp(8px,3vw,28px);padding:14px 16px;border-left:3px solid var(--blue);background:var(--blueSoft);border-radius:0 12px 12px 0}
+.study{margin:14px 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.study-chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:4px 6px 4px 10px}.study-chip .x{border:0;background:none;color:var(--mute);min-height:0;padding:0 4px;font-size:16px;cursor:pointer}
+.lnav{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.lnav-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.lnav-btn:hover{background:var(--soft)}.lnav-btn.off{color:var(--mute);opacity:.5}
+.lnav-bot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.lnav-card{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;min-width:0}
+.lnav-card:hover{border-color:var(--blue)}.lnav-card b{font-size:17px}
+.lnav-ko{color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fb-av{width:24px;height:24px;border-radius:50%;background:var(--blue);color:var(--surface);display:inline-grid;place-items:center;font-size:12px;font-weight:700}
+.fb-fixes{display:grid;gap:8px;margin-top:10px}.fb-fix s{color:var(--mute);text-decoration-color:var(--coral)}
+.answer{font-size:clamp(19px,2.3vw,22px);font-weight:600;line-height:1.45;color:var(--blue)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:7px;background:var(--soft);color:var(--mute);align-self:flex-start}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:18px}
+button,.btn{font:600 15px/1 inherit;font-family:inherit;letter-spacing:-.01em;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
+button:hover,.btn:hover{background:var(--soft)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pri:hover{background:var(--ink);opacity:.88}
+.say{background:var(--coral);border-color:var(--coral);color:#fff}
+.say:hover{background:var(--coral);opacity:.9}
+.mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgb(229 103 79/.22)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none;outline:2px solid var(--coral)}button,.btn{transition:none}}
+textarea{width:100%;font:16px/1.55 inherit;font-family:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:84px;resize:vertical}
+textarea:focus{border-color:var(--blue);outline:none}
+#partial{font-style:italic;min-height:1.5em;margin-top:4px}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.grade button{justify-content:center;flex-direction:column;min-height:60px;line-height:1.25;gap:3px}
+.grade small{font-weight:400;color:inherit;opacity:.65;font-size:13px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
+.days span{aspect-ratio:1;border-radius:7px;background:var(--soft);display:grid;place-items:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.days span.d1{background:var(--blueSoft);color:var(--blue);font-weight:600}
+.days span.d2{background:var(--blue);color:var(--surface);font-weight:600}
+.days span.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.list{display:grid;gap:10px}
+.row{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.expr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:16px 0;border-top:1px solid var(--line)}
+.expr:first-child{border-top:0;padding-top:4px}
+.expr b{font-size:18px;font-weight:700}
+.ts{font-size:14px;color:var(--blue);white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:var(--blue)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
+.chip{padding:6px 12px;border-radius:8px;border:1px solid var(--line);font-weight:600;font-size:15px;background:var(--surface)}
+.chip.hit{background:var(--ok);border-color:var(--ok);color:#fff}
+.fb{margin-top:16px;padding:16px 18px;border-radius:12px;background:var(--blueSoft)}
+.fb ul{margin:6px 0 0;padding-left:20px}
+.fix s{color:var(--mute)}
+.note{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:20px 0;color:var(--mute)}
+.empty{padding:28px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--mute)}
+.empty b{color:var(--ink)}
+details summary{cursor:pointer;font-weight:600;color:var(--mute)}
+details[open] summary{color:var(--ink)}
+.player{aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;margin:22px 0 8px}
+.player iframe,.player>div{width:100%;height:100%;display:block;border:0}
+.ts{background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer}
+.ts:hover{background:none;text-decoration:underline}
+.ts.now{color:var(--coral)}
+.field{width:100%;font:16px inherit;font-family:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.field:focus{border-color:var(--blue);outline:none}
+.link-btn{min-height:32px;padding:0 8px;border:0;background:none;font-size:14px;color:var(--mute);font-weight:500}
+.link-btn:hover{background:none;color:var(--ink)}
+.link-btn.danger{color:var(--coral);font-weight:700}
+.hitlink{text-decoration:none;color:var(--blue);background:var(--blueSoft);border-color:transparent;font-size:14px;padding:4px 10px}
+.star{min-height:32px;min-width:32px;padding:0 6px;border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}
+.star:hover{background:none;color:var(--blue)}
+.star.on{color:#e8a317}
+.ex{list-style:none;margin:10px 0 0;padding:0 0 0 12px;border-left:2px solid var(--line);display:grid;gap:8px}
+.ex .en{font-weight:500}
+.src{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;background:var(--blueSoft);color:var(--blue);vertical-align:2px}
+.say-sm{min-height:28px;padding:0 6px;border:0;background:none;font-size:13px;vertical-align:middle}
+.sent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:18px 0;border-top:1px solid var(--line)}
+.tag+.sent{border-top:0;padding-top:14px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--mute);font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:2px}
+</style>
+<style>
+nav.tabs{overflow-x:auto;flex-wrap:nowrap}
+nav.tabs a{white-space:nowrap}
+@media(max-width:600px){nav.tabs{flex-wrap:wrap;padding:6px 0 8px;gap:0}nav.tabs .brand{flex-basis:100%;padding:6px 0 2px}nav.tabs a:not(.brand){padding:7px 10px}}
+nav.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px;min-height:0}
+nav.sub a{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:14px}
+nav.sub a.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+button,.btn{font-size:15px;font-weight:600;line-height:1}
+.sync{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="top"><nav class="tabs" id="nav"></nav></div>
+<main id="main"></main>
 <script>
 /*LOGIC-START*/
 const DAY=864e5, INTERVAL=[0,1,3,7,14,30];
@@ -33,5 +166,96 @@ function mergeProgress(l,r){const m=JSON.parse(JSON.stringify(l||{}));r=r||{};
  for(const k in r)if(!(k in m))m[k]=r[k];
  return m}
 /*LOGIC-END*/
+
+/* ---------- 저장 ---------- */
+const P="ielts.";
+const LS={get(k,d){try{const v=localStorage.getItem(P+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
+const ymd=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KIND={link:"연결어",topic:"주제 어휘",frame:"문장 틀"};
+
+let rawEssays=LS.get("essays",[]);
+let progress=Object.assign({srs:{cards:{}},logs:{},bmMeta:{},edits:{},rebuild:{}},LS.get("progress",{}));
+let sync=Object.assign({repo:"bom5252/ielts-study-data",token:"",sha:null,at:0},LS.get("sync",{}));
+let status="";
+
+const essays=()=>rawEssays.map(e=>applyEdits(e,progress.edits[e.id])).sort((a,b)=>(a.no||0)-(b.no||0));
+const essayById=id=>essays().find(e=>e.id===id);
+const allCards=()=>cardsOf(essays());
+function save(){LS.set("progress",progress);schedulePush()}
+function addLog(what,extra){const d=ymd(Date.now());(progress.logs[d]=progress.logs[d]||[]).push(Object.assign({at:Date.now(),what},extra||{}));save()}
+
+/* ---------- GitHub 동기화 ---------- */
+function gh(path,opt={}){return fetch("https://api.github.com/repos/"+sync.repo+"/contents/"+path,{...opt,headers:{"Authorization":"Bearer "+sync.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})},cache:"no-store"})}
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const b64enc=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+async function getJson(path){const r=await gh(path);if(r.status===404)return {data:null,sha:null};if(!r.ok)throw new Error(r.status);const j=await r.json();return {data:JSON.parse(b64dec(j.content)),sha:j.sha}}
+function syncError(e){const c=String(e.message||e);status=c==="401"?"토큰이 맞지 않거나 만료됐어요.":c==="404"?"저장소를 찾을 수 없어요. 이름과 토큰 권한을 확인해 주세요.":"동기화 실패 ("+c+"). 인터넷 연결을 확인해 주세요."}
+async function pull(){if(!sync.token)return;
+ try{const e=await getJson("essays.json");if(Array.isArray(e.data)){rawEssays=e.data;LS.set("essays",rawEssays)}
+  const p=await getJson("progress.json");progress=mergeProgress(progress,p.data);sync.sha=p.sha;LS.set("progress",progress);
+  sync.at=Date.now();LS.set("sync",sync);status="동기화됨 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
+ catch(e){syncError(e)}render()}
+async function push(){if(!sync.token)return;
+ try{const cur=await getJson("progress.json");progress=mergeProgress(progress,cur.data);LS.set("progress",progress);
+  const body={message:"progress "+new Date().toISOString(),content:b64enc(JSON.stringify(progress)),...(cur.sha?{sha:cur.sha}:{})};
+  const r=await gh("progress.json",{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);
+  sync.sha=(await r.json()).content.sha;sync.at=Date.now();LS.set("sync",sync);status="저장됨 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
+ catch(e){syncError(e)}const s=document.getElementById("syncStatus");if(s)s.textContent=status}
+let pushT=null;function schedulePush(){if(!sync.token)return;clearTimeout(pushT);pushT=setTimeout(push,2500)}
+
+/* ---------- 화면 ---------- */
+const TOP=[["today","오늘"],["reading","리딩"],["listening","리스닝"],["speaking","스피킹"],["writing","라이팅"],["log","기록"]];
+const SUB=[["writing","에세이"],["cards","표현 카드"],["rebuild","다시 짜보기"],["bookmarks","북마크"]];
+const route=()=>{const h=location.hash.slice(1)||"today";const m=h.match(/^([a-z]+)(?:-(.+))?$/);return {v:m?m[1]:"today",id:m?m[2]:null}};
+const groupOf=v=>["writing","essay","cards","rebuild","bookmarks"].includes(v)?"writing":v;
+const subOf=v=>v==="essay"?"writing":v;
+const subNav=v=>`<nav class="sub">${SUB.map(([k,t])=>`<a href="#${k}" class="${subOf(v)===k?"on":""}">${t}</a>`).join("")}</nav>`;
+const noEssays=()=>`<div class="empty"><b>에세이가 아직 없어요.</b><br>기록 탭에서 GitHub 토큰을 넣고 동기화하면 에세이가 나타나요.<div class="btns" style="justify-content:center"><a class="btn" href="#log">기록 탭으로</a></div></div>`;
+
+function vToday(){const cs=allCards(),due=dueCards(cs,progress.srs,Date.now()).length;const days=[];
+ for(let i=20;i>=0;i--){const d=ymd(Date.now()-i*DAY);const n=(progress.logs[d]||[]).length;days.push(`<span class="${n>=5?"d2":n?"d1":""}${i===0?" today":""}" title="${d}: ${n}회">${+d.slice(8)}</span>`)}
+ const es=essays();const next=es.find(e=>!(progress.rebuild[e.id]||{}).dates?.length)||es[0];
+ return `<h1>오늘</h1><p class="mute">모범 에세이에서 뽑은 표현을 복습하고, 구조를 다시 짜보세요.</p>
+ <div class="grid2" style="margin-top:22px"><div class="deck"><div class="card"><p class="mute">오늘 복습할 표현</p>
+ <div class="big" id="dueTotal">${due}<span style="font-size:.32em;color:var(--mute);letter-spacing:-.01em;font-weight:600"> / ${cs.length}개</span></div>
+ <p style="margin-top:14px">한국어 뜻을 보고 영어 표현을 떠올려 보세요. 맞힐수록 다음 복습이 1일, 3일, 7일, 14일 뒤로 밀려요.</p>
+ <div class="btns"><a class="btn pri" href="#cards">카드 복습 시작</a></div></div></div>
+ <div><div class="card"><p class="mute small">최근 3주</p><div class="days">${days.join("")}</div></div>
+ ${next?`<a class="card" style="display:block;margin-top:14px;text-decoration:none;color:inherit" href="#essay-${esc(next.id)}"><p class="mute small">이어서 볼 에세이</p><b>#${esc(next.id)} ${esc(next.topicKo)}</b></a>`:`<div style="margin-top:14px">${noEssays()}</div>`}</div></div>`}
+
+const soon=t=>`<h1>${t}</h1><div class="empty" style="margin-top:22px"><b>준비 중이에요.</b><br>라이팅부터 만들고, ${t}은 자료가 준비되면 붙일게요.</div>`;
+
+function vWriting(){const es=essays();return `<h1>라이팅</h1>${subNav("writing")}`+(es.length?`<div class="list">${es.map(essayRow).join("")}</div>`:noEssays())}
+function essayRow(e){return `<a class="card" style="text-decoration:none;color:inherit;padding:18px 20px" href="#essay-${esc(e.id)}"><div class="row"><span class="tag">#${esc(e.id)}</span><b>${esc(e.topicKo)}</b></div></a>`}
+
+function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14);
+ return `<h1>기록</h1><p class="mute">다른 기기와 기록을 맞추고, 에세이를 불러와요.</p>
+ <div class="card" style="margin-top:22px"><h2 style="margin-top:0">GitHub 동기화</h2>
+ <label class="small mute">데이터 저장소<input class="field" id="repo" value="${esc(sync.repo)}"></label>
+ <label class="small mute" style="display:block;margin-top:10px">토큰 (fine-grained, 이 저장소 Contents read/write)<input class="field" id="tok" type="password" value="${esc(sync.token)}" placeholder="github_pat_..."></label>
+ <div class="btns"><button class="pri" data-act="saveSync">저장하고 동기화</button><button data-act="syncNow">지금 동기화</button></div>
+ <p class="sync" id="syncStatus">${esc(status||(sync.at?"마지막 동기화 "+new Date(sync.at).toLocaleString("ko-KR"):"아직 동기화하지 않았어요."))}</p></div>
+ <div class="card" style="margin-top:14px"><h2 style="margin-top:0">백업</h2><div class="btns" style="padding-top:0"><button data-act="backup">백업 파일 받기</button><label class="btn">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label></div></div>
+ <h2>최근 기록</h2>${ds.length?`<div class="list">${ds.map(d=>{const es=progress.logs[d];const c=k=>es.filter(e=>e.what===k).length;return `<div class="card" style="padding:14px 18px"><b>${d}</b> <span class="mute small">카드 ${c("card")} · 다시 짜보기 ${c("rebuild")}</span></div>`}).join("")}</div>`:`<div class="empty">아직 기록이 없어요.</div>`}`}
+
+const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,log:vLog};
+function render(){const r=route();const g=groupOf(r.v);
+ document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS 공부</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
+ const f=VIEWS[r.v]||vToday;document.getElementById("main").innerHTML=f(r.id)}
+
+/* ---------- 이벤트 ---------- */
+const ACT={
+ saveSync(){sync.repo=document.getElementById("repo").value.trim();sync.token=document.getElementById("tok").value.trim();LS.set("sync",sync);status="동기화 중…";render();pull()},
+ syncNow(){status="동기화 중…";render();pull().then(push)},
+ backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
+document.addEventListener("change",async e=>{if(e.target.id==="restore"){const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.progress)progress=mergeProgress(progress,j.progress);if(Array.isArray(j.essays)&&j.essays.length){rawEssays=j.essays;LS.set("essays",rawEssays)}save();status="백업을 불러왔어요.";render()}catch(err){status="백업 파일을 읽지 못했어요.";render()}}});
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+render();pull();
+
 </script>
-</body></html>
+</body>
+</html>
