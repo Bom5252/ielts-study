@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const run = f => spawnSync('node', ['tools/check-essays.mjs', f], { encoding: 'utf8' });
+const F = JSON.parse(fs.readFileSync('tests/fixtures/essays.json', 'utf8'));
+const tmp = obj => { const f = path.join(os.tmpdir(), 'e' + Math.random() + '.json'); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
+test('fixture passes (warnings allowed)', () => { const r = run('tests/fixtures/essays.json'); assert.equal(r.status, 0, r.stdout + r.stderr); });
+test('unmatched match fails and names the expression', () => { const b = structuredClone(F); b[0].expressions[1].match = 'zebra crossing'; const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /community gardens/); });
+test('example not matching fails', () => { const b = structuredClone(F); b[0].expressions[0].examples[1].en = 'Nothing here.'; const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /example/); });
+test('bad regex, bad kind, bad role, duplicate id fail', () => { const b = structuredClone(F); b[0].expressions[2].match = '('; b[0].expressions[3].kind = 'x'; b[0].paragraphs[0].role = 'x'; b[1].id = '901'; const r = run(tmp(b)); assert.equal(r.status, 1); for (const k of ['regex', 'kind', 'role', 'duplicate']) assert.match(r.stdout, new RegExp(k)); });
+test('missing required key fails', () => { const b = structuredClone(F); delete b[1].question; const r = run(tmp(b)); assert.equal(r.status, 1); assert.match(r.stdout, /question/); });
+test('expression count outside 12-20 is only a warning', () => { const r = run('tests/fixtures/essays.json'); assert.match(r.stdout, /warn/); });
