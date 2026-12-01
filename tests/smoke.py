@@ -172,6 +172,18 @@ def rebuild(b, url):
     check("목록에 완료 표시", "다시 짜보기 ✓" in p.inner_text(".essay-row >> nth=0"))
     check("다시 짜보기 콘솔 에러 없음", not errs, errs)
 
+def oldtoken(b, url):
+    ctx = b.new_context(); ctx.add_init_script("if(!sessionStorage.s){localStorage.clear();localStorage.setItem('sync',JSON.stringify({token:'github_pat_OLD',repo:'Bom5252/english-review-data',last:0}));sessionStorage.s=1}")
+    mock_gh(ctx); p = ctx.new_page(); p.set_default_timeout(4000)
+    p.goto(url + "#log"); p.wait_for_timeout(300)
+    check("기존 앱 토큰 가져오기 버튼", p.locator("[data-act=importOld]").count() == 1)
+    p.click("[data-act=importOld]"); p.wait_for_timeout(500)
+    sv = p.evaluate("JSON.parse(localStorage.getItem('ielts.sync'))")
+    check("토큰 복사·저장소는 ielts-study-data 유지", sv["token"] == "github_pat_OLD" and sv["repo"] == "bom5252/ielts-study-data", sv)
+    check("기존 앱 데이터는 그대로", p.evaluate("JSON.parse(localStorage.getItem('sync')).repo") == "Bom5252/english-review-data")
+    check("가져온 뒤 동기화 실행", "동기화됨" in p.inner_text("#syncStatus") or "essays.json" in p.inner_text("#syncStatus"), p.inner_text("#syncStatus"))
+    check("토큰 있으면 버튼 숨김", p.locator("[data-act=importOld]").count() == 0)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -181,7 +193,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()

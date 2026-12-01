@@ -259,11 +259,13 @@ const soon=t=>`<h1>${t}</h1><div class="empty" style="margin-top:22px"><b>준비
 
 function vWriting(){const es=essays();return `<h1>라이팅</h1>${subNav("writing")}`+(es.length?`<div class="list">${es.map(essayRow).join("")}</div>`:noEssays())}
 
+const oldToken=()=>{try{const o=JSON.parse(localStorage.getItem("sync")||"null");return o&&typeof o.token==="string"&&o.token.startsWith("github_pat_")?o.token:""}catch(e){return ""}};
 function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14);
  return `<h1>기록</h1><p class="mute">다른 기기와 기록을 맞추고, 에세이를 불러와요.</p>
  <div class="card" style="margin-top:22px"><h2 style="margin-top:0">GitHub 동기화</h2>
  <label class="small mute">데이터 저장소<input class="field" id="repo" value="${esc(sync.repo)}"></label>
  <label class="small mute" style="display:block;margin-top:10px">토큰 (fine-grained, 이 저장소 Contents read/write)<input class="field" id="tok" type="password" value="${esc(sync.token)}" placeholder="github_pat_..."></label>
+ ${!sync.token&&oldToken()?`<div class="nfb" style="margin:14px 0 0"><p class="small" style="margin:0 0 8px">이 기기의 라이브 아카데미 복습 앱에 저장된 토큰이 있어요. 그 토큰에 ielts-study-data 권한을 추가했다면 그대로 쓸 수 있어요.</p><button data-act="importOld">라이브 아카데미 앱 토큰 가져오기</button></div>`:""}
  <div class="btns"><button class="pri" data-act="saveSync">저장하고 동기화</button><button data-act="syncNow">지금 동기화</button></div>
  <p class="sync" id="syncStatus">${esc(status||(sync.at?"마지막 동기화 "+new Date(sync.at).toLocaleString("ko-KR"):"아직 동기화하지 않았어요."))}</p></div>
  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">백업</h2><div class="btns" style="padding-top:0"><button data-act="backup">백업 파일 받기</button><label class="btn">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label></div></div>
@@ -358,6 +360,7 @@ function render(){const r=route();const g=groupOf(r.v);
 /* ---------- 이벤트 ---------- */
 const ACT={
  saveSync(){sync.repo=document.getElementById("repo").value.trim();sync.token=document.getElementById("tok").value.trim();LS.set("sync",sync);status="동기화 중…";render();pull()},
+ importOld(){sync.token=oldToken();LS.set("sync",sync);status="동기화 중…";render();pull()},
  syncNow(){status="동기화 중…";render();pull().then(push)},
 
  togglePara(b,ev){if(ui.edit||ev.target.closest("input"))return;const i=b.dataset.i;ui.open[i]=!ui.open[i];render()},
