@@ -138,6 +138,33 @@ def cards(b, url):
     check("북마크 없음 → 안내", "북마크" in p.inner_text(".flash-wrap"))
     check("카드 콘솔 에러 없음", not errs, errs)
 
+def rebuild(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#rebuild")
+    check("다시 짜보기 목록", "도시 공원과 텃밭" in p.inner_text("main"))
+    go(p, "#rebuild-901")
+    outl = p.evaluate("essayById('901').paragraphs.map(q=>q.outlineKo)")
+    p.locator(".pick", has_text=outl[2]).click()
+    check("틀린 순서 → 다시", p.locator(".picked .pick-done").count() == 0 and "다시" in p.inner_text(".rb"))
+    for o in outl: p.locator(".pick:not(.pick-done)", has_text=o).click()
+    check("문단 순서 완료 → 문장 순서", "문장 순서" in p.inner_text(".rb"))
+    sents = p.evaluate("rb.sents")
+    for t in sents: p.locator(".pick:not(.pick-done)", has_text=t).first.click()
+    check("문장 순서 완료 → 빈칸", p.locator(".rb input.blank-in").count() > 0)
+    want = p.evaluate("(()=>{const e=essayById('901');const s=new Set();e.paragraphs.forEach(q=>highlight(q.sentences.join(' '),e.expressions).forEach(h=>h.x!==undefined&&s.add(h.x)));return s.size})()")
+    check("빈칸 수 = 하이라이트된 표현 수", p.locator(".rb input.blank-in").count() == want, f"{p.locator('.rb input.blank-in').count()} vs {want}")
+    for inp in p.locator(".rb input.blank-in").all():
+        ans = inp.get_attribute("data-a"); inp.fill("wrong answer" if ans == "This is because" else ans.upper() + ".")
+    p.click("[data-act=rbCheck]"); p.wait_for_timeout(100)
+    check("채점: 틀린 것 정답 표시", "This is because" in p.inner_text(".rb .bad"))
+    st = p.evaluate("progress.srs.cards['901|This is because']")
+    check("틀린 표현 카드 box 0·지금 복습", st and st["box"] == 0 and st["due"] <= p.evaluate("Date.now()"), st)
+    r = p.evaluate("progress.rebuild['901']")
+    check("완료 기록(오늘 날짜, 점수)", r and p.evaluate("ymd(Date.now())") in r["dates"] and r["score"] == want - 1, r)
+    go(p, "#writing")
+    check("목록에 완료 표시", "다시 짜보기 ✓" in p.inner_text(".essay-row >> nth=0"))
+    check("다시 짜보기 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -147,7 +174,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()

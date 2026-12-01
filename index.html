@@ -152,6 +152,10 @@ button,.btn{font-size:15px;font-weight:600;line-height:1}
 button.chip{min-height:34px;font-size:14px;border-radius:999px;padding:0 12px}
 .blank{color:var(--blue)}
 .flash .ko{margin-bottom:10px}
+.pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;justify-content:flex-start;line-height:1.5;padding:10px 14px;min-height:48px;font-weight:500;white-space:normal}
+.picked{display:grid;gap:6px}.pick-done{border:1px solid var(--blue);background:var(--blueSoft);border-radius:10px}
+.blank-in{display:inline-block;width:auto;max-width:100%;margin:2px 0;padding:4px 8px;font-size:15px}
+.good{color:var(--ok)}.bad s{color:var(--mute);text-decoration-color:var(--coral)}.bad b{color:var(--coral)}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
 </head>
@@ -324,7 +328,28 @@ function vCards(){if(!drill)startDrill("today");
  return `<h1>표현 카드</h1>${subNav("cards")}<div class="chips scopes"><span class="mute small" style="align-self:center;margin-right:4px">범위</span>${SCOPES.map(([k,t])=>`<button class="chip${drill.scope===k?" on":""}" data-act="scope" data-s="${k}">${t}</button>`).join("")}</div>
  ${argSel?`<div style="margin-bottom:12px">${argSel}</div>`:""}<p class="mute small" id="cardCount">${left}장 남음</p><div class="flash-wrap">${body}</div>`}
 
-const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:vCards,rebuild:()=>`<h1>다시 짜보기</h1>${subNav("rebuild")}`,log:vLog};
+/* ---------- 다시 짜보기 ---------- */
+let rb=null;
+function startRb(e){const bodies=e.paragraphs.filter(p=>p.role==="body"&&p.sentences.length>=2);const bp=bodies.length?bodies[Math.floor(Math.random()*bodies.length)]:null;
+ const items=e.paragraphs.map(p=>p.outlineKo);
+ rb={id:e.id,step:1,items,shuf:shuffle(items.map((_,i)=>i)),got:0,miss:false,sents:bp?bp.sentences.slice():[],bodyLabel:bp?bp.roleKo:"",answers:{},checked:false,score:0}}
+function pickHtml(arr,shuf,got){return `<div class="picked">${arr.slice(0,got).map((t,i)=>`<div class="pick pick-done"><span class="tag">${i+1}</span> ${esc(t)}</div>`).join("")}</div>
+ <div class="list" style="gap:8px;margin-top:10px">${shuf.filter(i=>i>=got).map(i=>`<button class="pick" data-act="rbPick" data-k="${i}">${esc(arr[i])}</button>`).join("")}</div>`}
+function vRebuild(id){if(!id){const es=essays();return `<h1>다시 짜보기</h1>${subNav("rebuild")}<p class="mute">문단 순서, 문장 순서, 표현 빈칸으로 구조와 표현이 남았는지 확인해요.</p>`+(es.length?`<div class="list" style="margin-top:14px">${es.map(e=>{const r=progress.rebuild[e.id];return `<a class="card essay-row" href="#rebuild-${esc(e.id)}"><div class="row"><span class="tag">#${esc(e.id)}</span><b>${esc(e.topicKo)}</b></div>${r?`<p class="small done" style="margin:6px 0 0">${r.dates.length}번 함 · 최고 ${r.score}점</p>`:""}</a>`}).join("")}</div>`:noEssays())}
+ const e=essayById(id);if(!e)return `<h1>다시 짜보기</h1>${subNav("rebuild")}<div class="empty">#${esc(id)} 에세이를 찾을 수 없어요.</div>`;
+ if(!rb||rb.id!==id)startRb(e);
+ let body;
+ if(rb.step===1)body=`<h2>1. 문단 순서</h2><p class="mute small">한국어 개요를 에세이 순서대로 눌러 주세요.</p>${rb.miss?`<p class="small" style="color:var(--coral)">순서가 달라요. 다시 골라 보세요.</p>`:""}${pickHtml(rb.items,rb.shuf,rb.got)}`;
+ else if(rb.step===2)body=`<h2>2. 문장 순서 · ${esc(rb.bodyLabel)}</h2><p class="mute small">이 문단의 영어 문장을 순서대로 눌러 주세요.</p>${rb.miss?`<p class="small" style="color:var(--coral)">순서가 달라요. 다시 골라 보세요.</p>`:""}${pickHtml(rb.sents,rb.shuf,rb.got)}`;
+ else{const seen=new Set();let n=0;
+  const paras=e.paragraphs.map(p=>`<p class="en" style="line-height:2">${highlight(p.sentences.join(" "),e.expressions).map(s=>{if(s.x===undefined||seen.has(s.x))return esc(s.t);seen.add(s.x);n++;const x=e.expressions[s.x];const v=rb.answers[s.x]||"";
+   if(!rb.checked)return `<input class="field blank-in" data-x="${s.x}" data-a="${esc(x.en)}" value="${esc(v)}" placeholder="${esc(x.ko)}" size="${Math.max(8,x.en.length)}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+   return isCorrect(v,x.en)?`<b class="good">${esc(x.en)}</b>`:`<span class="bad"><s>${esc(v||"—")}</s> <b>${esc(x.en)}</b></span>`}).join("")}</p>`).join("");
+  body=`<h2>3. 표현 빈칸</h2><p class="mute small">빈칸의 한국어 힌트를 보고 영어 표현을 써 주세요. 대소문자와 문장부호는 신경 쓰지 않아도 돼요.</p><div class="card" style="margin-top:10px">${paras}</div>
+  ${rb.checked?`<div class="card" style="margin-top:14px"><p class="big" style="font-size:44px">${rb.score}<span class="mute" style="font-size:.4em"> / ${n}</span></p><p>틀린 표현은 오늘 카드 복습에 먼저 나와요.</p><div class="btns"><button data-act="rbAgain">처음부터 다시</button><a class="btn pri" href="#cards">카드 복습</a></div></div>`:`<div class="btns"><button class="pri" data-act="rbCheck">채점하기</button></div>`}`}
+ return `<h1>#${esc(e.id)} 다시 짜보기</h1>${subNav("rebuild")}<p class="mute">${esc(e.topicKo)} · <a href="#essay-${esc(e.id)}">에세이 보기</a></p><div class="rb">${body}</div>`}
+
+const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:vCards,rebuild:vRebuild,log:vLog};
 function render(){const r=route();const g=groupOf(r.v);
  document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS 공부</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
  const f=VIEWS[r.v]||vToday;document.getElementById("main").innerHTML=f(r.id)}
@@ -350,12 +375,19 @@ const ACT={
  scope(b){startDrill(b.dataset.s);render()},
  flip(){drill.flipped=true;render()},
  grade(b){const id=drill.queue[drill.i];grade(progress.srs,id,+b.dataset.g,Date.now());addLog("card",{id,g:+b.dataset.g});drill.i++;drill.flipped=false;render()},
+ rbPick(b){const k=+b.dataset.k;if(k===rb.got){rb.got++;rb.miss=false;const len=rb.step===1?rb.items.length:rb.sents.length;
+   if(rb.got>=len){rb.step++;rb.got=0;rb.miss=false;if(rb.step===2&&rb.sents.length<2)rb.step=3;if(rb.step===2)rb.shuf=shuffle(rb.sents.map((_,i)=>i))}}else rb.miss=true;render()},
+ rbCheck(){const e=essayById(rb.id);document.querySelectorAll(".rb input.blank-in").forEach(i=>rb.answers[i.dataset.x]=i.value);
+   let ok=0;for(const k in rb.answers){const x=e.expressions[k];if(isCorrect(rb.answers[k],x.en))ok++;else{const id=e.id+"|"+x.en;const s=progress.srs.cards[id]||{seen:0};progress.srs.cards[id]={box:0,due:Date.now(),seen:(s.seen||0)+1}}}
+   rb.score=ok;rb.checked=true;const r=progress.rebuild[e.id]||(progress.rebuild[e.id]={dates:[],score:0});const d=ymd(Date.now());if(!r.dates.includes(d))r.dates.push(d);r.score=Math.max(r.score||0,ok);addLog("rebuild",{id:e.id,score:ok});render();scrollTo(0,0)},
+ rbAgain(){startRb(essayById(rb.id));render()},
  backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
 document.addEventListener("change",async e=>{if(e.target.id==="restore"){const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.progress)progress=mergeProgress(progress,j.progress);if(Array.isArray(j.essays)&&j.essays.length){rawEssays=j.essays;LS.set("essays",rawEssays)}save();status="백업을 불러왔어요.";render()}catch(err){status="백업 파일을 읽지 못했어요.";render()}}});
 document.addEventListener("change",e=>{if(e.target.id==="scopeArg"){startDrill(drill.scope,e.target.value);render();return}if(e.target.classList.contains("label-input")){const ed=edOf(ui.id);ed.labels[e.target.dataset.i]=e.target.value.trim();ed.u=Date.now();save()}});
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s||s.isCollapsed)return;const t=s.toString().trim();const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);const body=n&&n.closest(".en-body");if(t&&body&&t.length<=120)ui.sel={text:t,p:+body.dataset.p}});
+document.addEventListener("input",e=>{if(e.target.classList.contains("blank-in")&&rb)rb.answers[e.target.dataset.x]=e.target.value});
 addEventListener("hashchange",()=>{ui.sheet=null;if(drill&&drill.i>=drill.queue.length)startDrill(drill.scope,drill.arg);render();scrollTo(0,0)});
 render();pull();
 
