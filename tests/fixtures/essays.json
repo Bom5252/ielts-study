@@ -1,0 +1,25 @@
+[
+ {"id":"901","task":2,"no":901,"source":"","topicKo":"도시 공원과 텃밭","question":"Some people think city parks should become vegetable gardens. To what extent do you agree?","questionKo":"도시 공원을 텃밭으로 바꿔야 한다는 의견에 얼마나 동의하는가?","band":7,"words":120,"addedAt":"2026-11-30",
+  "paragraphs":[
+   {"role":"intro","roleKo":"서론","labelKo":"문제 재진술 + 입장","outlineKo":"공원을 텃밭으로 바꾸자는 주장, 나는 부분적으로만 동의","sentences":["It is often argued that urban parks should be turned into vegetable gardens.","I partly agree with this view."]},
+   {"role":"body","roleKo":"본론 1","labelKo":"장점 + 예시","outlineKo":"텃밭은 신선한 음식과 공동체를 준다","sentences":["On the one hand, community gardens provide fresh produce.","For example, residents can share what they grow.","However, however small, each plot needs care."]},
+   {"role":"body","roleKo":"본론 2","labelKo":"단점 + 근거","outlineKo":"공원은 휴식 공간이라 없애면 안 된다","sentences":["On the other hand, parks offer space to relax.","This is because green areas reduce stress."]},
+   {"role":"conclusion","roleKo":"결론","labelKo":"입장 재확인","outlineKo":"일부만 텃밭으로 바꾸는 게 좋다","sentences":["In conclusion, only part of each park should be converted."]}
+  ],
+  "expressions":[
+   {"en":"It is often argued that","ko":"흔히 ~라고 주장된다","kind":"frame","note":"서론 첫 문장 틀","match":"it is often argued that","p":0,"examples":[{"en":"It is often argued that exams are unfair.","ko":"시험이 불공평하다는 주장이 흔하다.","topic":"교육"},{"en":"It is often argued that cars should be banned.","ko":"차를 금지해야 한다는 주장이 흔하다.","topic":"교통"}]},
+   {"en":"community gardens","ko":"공동체 텃밭","kind":"topic","note":"","match":"community gardens?","p":1,"examples":[{"en":"Community gardens bring neighbours together.","ko":"공동체 텃밭은 이웃을 모은다.","topic":"도시"},{"en":"Our town opened two community gardens.","ko":"우리 동네에 공동체 텃밭이 두 개 생겼다.","topic":"도시"}]},
+   {"en":"However","ko":"그러나","kind":"link","note":"","match":"however","p":1,"examples":[{"en":"However, costs are high.","ko":"그러나 비용이 높다.","topic":"경제"},{"en":"However, not everyone agrees.","ko":"그러나 모두가 동의하지는 않는다.","topic":"사회"}]},
+   {"en":"This is because","ko":"이는 ~때문이다","kind":"link","note":"","match":"this is because","p":2,"examples":[{"en":"This is because prices rose.","ko":"이는 가격이 올랐기 때문이다.","topic":"경제"},{"en":"This is because people work longer.","ko":"이는 사람들이 더 오래 일하기 때문이다.","topic":"일"}]},
+   {"en":"On the other hand","ko":"반면에","kind":"link","note":"","match":"on the other hand","p":2,"examples":[{"en":"On the other hand, it is cheap.","ko":"반면에 싸다.","topic":"경제"},{"en":"On the other hand, cities are noisy.","ko":"반면에 도시는 시끄럽다.","topic":"도시"}]},
+   {"en":"the other","ko":"다른 하나","kind":"topic","note":"겹침 테스트용","match":"the other","p":2,"examples":[{"en":"the other one","ko":"다른 것","topic":"기타"},{"en":"the other side","ko":"다른 쪽","topic":"기타"}]}
+  ]},
+ {"id":"902","task":2,"no":902,"source":"","topicKo":"손글씨의 쇠퇴","question":"Handwriting is declining. Is this a positive or negative development?","questionKo":"손글씨가 줄고 있다. 긍정적인가 부정적인가?","band":7,"words":60,"addedAt":"2026-11-30",
+  "paragraphs":[
+   {"role":"intro","roleKo":"서론","labelKo":"문제 재진술 + 입장","outlineKo":"손글씨 감소는 대체로 부정적","sentences":["Fewer people write by hand these days."]},
+   {"role":"conclusion","roleKo":"결론","labelKo":"입장 재확인","outlineKo":"학교에서 손글씨를 지켜야 한다","sentences":["To sum up, schools should keep teaching handwriting."]}
+  ],
+  "expressions":[
+   {"en":"To sum up","ko":"요약하면","kind":"link","note":"","match":"to sum up","p":1,"examples":[{"en":"To sum up, it helps.","ko":"요약하면 도움이 된다.","topic":"기타"},{"en":"To sum up, both matter.","ko":"요약하면 둘 다 중요하다.","topic":"기타"}]}
+  ]}
+]

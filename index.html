@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>IELTS 공부</title></head><body>
+<script>
+/*LOGIC-START*/
+const DAY=864e5, INTERVAL=[0,1,3,7,14,30];
+function essayText(e){return e.paragraphs.map(p=>p.sentences.join(" ")).join("\n\n")}
+function reOf(x){try{return x&&x.match?new RegExp(x.match,"gi"):null}catch(err){return null}}
+function highlight(text,exprs){
+ const hits=[];(exprs||[]).forEach((x,i)=>{const re=reOf(x);if(!re)return;let m;while((m=re.exec(text))){if(!m[0]){re.lastIndex++;continue}hits.push({s:m.index,e:m.index+m[0].length,x:i})}});
+ hits.sort((a,b)=>a.s-b.s||(b.e-b.s)-(a.e-a.s));
+ const out=[];let pos=0;
+ for(const h of hits){if(h.s<pos)continue;if(h.s>pos)out.push({t:text.slice(pos,h.s)});out.push({t:text.slice(h.s,h.e),x:h.x});pos=h.e}
+ if(pos<text.length||!out.length)out.push({t:text.slice(pos)});return out}
+function applyEdits(e,ed){const c=JSON.parse(JSON.stringify(e));if(!ed)return c;
+ for(const k in ed.labels||{})if(c.paragraphs[k])c.paragraphs[k].labelKo=ed.labels[k];
+ const rm=new Set(ed.removed||[]);c.expressions=c.expressions.filter(x=>!rm.has(x.en)).concat((ed.added||[]).filter(x=>!rm.has(x.en)));return c}
+function cardsOf(essays){const out=[];for(const e of essays)e.expressions.forEach((x,i)=>out.push({id:e.id+"|"+x.en,e:e.id,x:i}));return out}
+function clozeOf(e,i){const x=e.expressions[i];if(!x)return null;
+ const ps=x.p!=null&&e.paragraphs[x.p]?[e.paragraphs[x.p],...e.paragraphs]:e.paragraphs;
+ for(const p of ps)for(const s of p.sentences){const re=reOf(x);if(!re)return null;const m=re.exec(s);if(m)return {before:s.slice(0,m.index),after:s.slice(m.index+m[0].length),answer:x.en}}
+ return null}
+function normAns(s){return String(s||"").toLowerCase().replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim()}
+function isCorrect(input,answer){const a=normAns(input);return !!a&&a===normAns(answer)}
+function grade(srs,id,g,now){const s=srs.cards[id]||{box:0,due:0,seen:0};let box=s.box;if(g===0)box=0;else if(g===2)box=Math.min(box+1,5);
+ const due=g===0?now:now+Math.max(1,INTERVAL[box])*DAY*(g===1?.5:1);srs.cards[id]={box,due:Math.round(due),seen:s.seen+1};return srs.cards[id]}
+function dueCards(cards,srs,now){return cards.filter(c=>{const s=srs.cards[c.id];return !s||s.due<=now})}
+function mergeProgress(l,r){const m=JSON.parse(JSON.stringify(l||{}));r=r||{};
+ m.srs=m.srs||{cards:{}};m.srs.cards=m.srs.cards||{};const rc=(r.srs&&r.srs.cards)||{};
+ for(const k in rc){const x=m.srs.cards[k],y=rc[k];if(!x||(y.seen||0)>(x.seen||0)||((y.seen||0)===(x.seen||0)&&(y.due||0)>(x.due||0)))m.srs.cards[k]=y}
+ m.logs=m.logs||{};for(const d in r.logs||{}){const mine=m.logs[d]||[];const seen=new Set(mine.map(e=>e.at+"|"+e.what));m.logs[d]=mine.concat(r.logs[d].filter(e=>!seen.has(e.at+"|"+e.what))).sort((a,b)=>a.at-b.at).slice(-300)}
+ for(const [key,t] of [["bmMeta","t"],["edits","u"]]){m[key]=m[key]||{};for(const k in r[key]||{}){const x=m[key][k],y=r[key][k];if(!x||(y[t]||0)>(x[t]||0))m[key][k]=y}}
+ m.rebuild=m.rebuild||{};for(const k in r.rebuild||{}){const x=m.rebuild[k],y=r.rebuild[k];if(!x){m.rebuild[k]=y;continue}x.dates=[...new Set([...(x.dates||[]),...(y.dates||[])])].sort();if((y.score||0)>(x.score||0))x.score=y.score}
+ for(const k in r)if(!(k in m))m[k]=r[k];
+ return m}
+/*LOGIC-END*/
+</script>
+</body></html>
