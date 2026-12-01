@@ -113,6 +113,31 @@ def essay(b, url):
     check("라벨 수정 유지", "바뀐 라벨" in p.inner_text(".para >> nth=1"))
     check("에세이 화면 콘솔 에러 없음", not errs, errs)
 
+def cards(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#cards")
+    due = p.evaluate("dueCards(allCards(),progress.srs,Date.now()).length")
+    check("오늘 범위 카드 수 = dueCards", p.inner_text("#cardCount").strip().startswith(f"{due}"), p.inner_text("#cardCount"))
+    front = p.inner_text(".flash")
+    cid = p.evaluate("drill.queue[drill.i]"); en = cid.split("|", 1)[1]
+    check("앞면: 영어 정답 안 보임", en not in front, front)
+    check("앞면: 빈칸 문장", "____" in front, front)
+    p.click("text=정답 보기")
+    check("뒷면: 영어 정답", en in p.inner_text(".flash"))
+    p.click("[data-act=grade][data-g='2']"); p.wait_for_timeout(100)
+    st = p.evaluate(f"progress.srs.cards[{json.dumps(cid)}]")
+    check("알아 → box 1, due 미래", st and st["box"] == 1 and st["due"] > p.evaluate("Date.now()"), st)
+    check("다음 카드로", p.evaluate("drill.queue[drill.i]") != cid and "____" in p.inner_text(".flash"))
+    check("남은 수 줄어듦", p.inner_text("#cardCount").strip().startswith(f"{due-1}"), p.inner_text("#cardCount"))
+    check("카드 기록 남음", p.evaluate("Object.values(progress.logs).flat().filter(e=>e.what==='card').length") == 1)
+    p.click("[data-act=scope][data-s=kind]"); p.select_option("#scopeArg", "link")
+    check("종류별(연결어) 4개", p.inner_text("#cardCount").strip().startswith("4"), p.inner_text("#cardCount"))
+    p.click("[data-act=scope][data-s=essay]"); p.select_option("#scopeArg", "902")
+    check("에세이별(#902) 1개", p.inner_text("#cardCount").strip().startswith("1"), p.inner_text("#cardCount"))
+    p.click("[data-act=scope][data-s=bm]")
+    check("북마크 없음 → 안내", "북마크" in p.inner_text(".flash-wrap"))
+    check("카드 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -122,7 +147,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()

@@ -148,6 +148,10 @@ button,.btn{font-size:15px;font-weight:600;line-height:1}
 .sheet button{min-height:40px;padding:0 10px}
 .star{font-size:20px;color:var(--blue);border:0;background:none}
 .ex{padding:10px 12px;border-radius:10px;background:var(--bg);display:block}.ex .tag{display:inline-block;width:auto}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.chip{min-height:34px;font-size:14px;border-radius:999px;padding:0 12px}
+.blank{color:var(--blue)}
+.flash .ko{margin-bottom:10px}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
 </head>
@@ -292,7 +296,35 @@ function vBookmarks(){const es=essays();const items=[];for(const e of es)for(con
  items.sort((a,b)=>(progress.bmMeta[bmKey(b.e.id,b.x.en)].t||0)-(progress.bmMeta[bmKey(a.e.id,a.x.en)].t||0));
  return `<h1>북마크</h1>${subNav("bookmarks")}`+(items.length?`<div class="card">${items.map(({e,x})=>`<div class="expr"><div><b class="en">${esc(x.en)}</b><div class="mute">${esc(x.ko)}</div></div><div style="text-align:right"><a class="small" href="#essay-${esc(e.id)}">#${esc(e.id)}</a><br><button class="star" data-act="unstar" data-k="${esc(bmKey(e.id,x.en))}" aria-label="북마크 해제">★</button></div></div>`).join("")}</div>`:`<div class="empty">아직 북마크한 표현이 없어요.<br>에세이에서 표현을 누르고 ☆를 눌러 보세요.</div>`)}
 
-const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:()=>`<h1>표현 카드</h1>${subNav("cards")}`,rebuild:()=>`<h1>다시 짜보기</h1>${subNav("rebuild")}`,log:vLog};
+/* ---------- 표현 카드 ---------- */
+let drill=null;
+const SCOPES=[["today","오늘 복습"],["all","전체"],["bm","북마크"],["essay","에세이별"],["kind","종류별"]];
+function cardPool(scope,arg){const cs=allCards();
+ if(scope==="today")return dueCards(cs,progress.srs,Date.now());
+ if(scope==="bm")return cs.filter(c=>isBm(c.id));
+ if(scope==="essay")return cs.filter(c=>c.e===arg);
+ if(scope==="kind")return cs.filter(c=>{const e=essayById(c.e);return e&&e.expressions[c.x].kind===arg});
+ return cs}
+function startDrill(scope,arg){const es=essays();if(scope==="essay"&&!arg)arg=es[0]&&es[0].id;if(scope==="kind"&&!arg)arg="link";
+ drill={scope,arg,queue:shuffle(cardPool(scope,arg)).map(c=>c.id),i:0,flipped:false}}
+const cardById=id=>{const k=id.indexOf("|"),e=essayById(id.slice(0,k));if(!e)return null;const x=e.expressions.findIndex(z=>z.en===id.slice(k+1));return x<0?null:{e,x:x,ex:e.expressions[x]}};
+function vCards(){if(!drill)startDrill("today");
+ while(drill.i<drill.queue.length&&!cardById(drill.queue[drill.i]))drill.i++;
+ const left=Math.max(0,drill.queue.length-drill.i);
+ const argSel=drill.scope==="essay"?`<select class="field" id="scopeArg" style="width:auto">${essays().map(e=>`<option value="${esc(e.id)}"${e.id===drill.arg?" selected":""}>#${esc(e.id)} ${esc(e.topicKo)}</option>`).join("")}</select>`:drill.scope==="kind"?`<select class="field" id="scopeArg" style="width:auto">${Object.entries(KIND).map(([k,t])=>`<option value="${k}"${k===drill.arg?" selected":""}>${t}</option>`).join("")}</select>`:"";
+ let body;const c=left?cardById(drill.queue[drill.i]):null;
+ if(!rawEssays.length)body=noEssays();
+ else if(!c)body=`<div class="empty"><b>${drill.queue.length?"이번 묶음을 다 했어요.":drill.scope==="bm"?"북마크한 표현이 없어요.":drill.scope==="today"?"오늘 복습할 표현이 없어요.":"카드가 없어요."}</b><br>${drill.scope==="today"?"다른 범위를 골라 더 연습해도 좋아요.":""}</div>`;
+ else{const z=clozeOf(c.e,c.x);const ex=(c.ex.examples||[])[0];
+  body=`<div class="deck"><div class="card flash"><div class="row" style="justify-content:space-between"><span class="tag">${KIND[c.ex.kind]||""}</span><a class="small" href="#essay-${esc(c.e.id)}">#${esc(c.e.id)}</a></div>
+  <p class="ko">${esc(c.ex.ko)}</p>${z?`<p class="en mute">${esc(z.before)}<b class="blank">${drill.flipped?esc(z.answer):"____"}</b>${esc(z.after)}</p>`:""}
+  ${drill.flipped?`<p class="answer en">${esc(c.ex.en)}</p>${c.ex.note?`<p class="mute small">${esc(c.ex.note)}</p>`:""}${ex?`<div class="ex" style="margin-top:8px"><p class="en" style="margin:0 0 2px">${esc(ex.en)}</p><p class="mute small" style="margin:0">${esc(ex.ko)}</p></div>`:""}
+  <div class="grade"><button data-act="grade" data-g="0">모름<small>다시 보기</small></button><button data-act="grade" data-g="1">애매<small>조금 뒤</small></button><button data-act="grade" data-g="2" class="pri">알아<small>다음 복습 미루기</small></button></div>`
+  :`<div class="btns"><button class="pri" data-act="flip">정답 보기</button></div>`}</div></div>`}
+ return `<h1>표현 카드</h1>${subNav("cards")}<div class="chips scopes"><span class="mute small" style="align-self:center;margin-right:4px">범위</span>${SCOPES.map(([k,t])=>`<button class="chip${drill.scope===k?" on":""}" data-act="scope" data-s="${k}">${t}</button>`).join("")}</div>
+ ${argSel?`<div style="margin-bottom:12px">${argSel}</div>`:""}<p class="mute small" id="cardCount">${left}장 남음</p><div class="flash-wrap">${body}</div>`}
+
+const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:vCards,rebuild:()=>`<h1>다시 짜보기</h1>${subNav("rebuild")}`,log:vLog};
 function render(){const r=route();const g=groupOf(r.v);
  document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS 공부</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
  const f=VIEWS[r.v]||vToday;document.getElementById("main").innerHTML=f(r.id)}
@@ -315,13 +347,16 @@ const ACT={
  addSave(){const ko=document.getElementById("addKo").value.trim();if(!ko||!ui.sel)return;const ed=edOf(ui.id);const en=ui.sel.text;
   ed.removed=(ed.removed||[]).filter(r=>r!==en);ed.added=(ed.added||[]).filter(a=>a.en!==en).concat([{en,ko,kind:document.getElementById("addKind").value,note:"",match:en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),p:ui.sel.p,examples:[],user:true}]);
   ed.u=Date.now();ui.adding=false;ui.sel=null;save();render()},
+ scope(b){startDrill(b.dataset.s);render()},
+ flip(){drill.flipped=true;render()},
+ grade(b){const id=drill.queue[drill.i];grade(progress.srs,id,+b.dataset.g,Date.now());addLog("card",{id,g:+b.dataset.g});drill.i++;drill.flipped=false;render()},
  backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
 document.addEventListener("change",async e=>{if(e.target.id==="restore"){const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.progress)progress=mergeProgress(progress,j.progress);if(Array.isArray(j.essays)&&j.essays.length){rawEssays=j.essays;LS.set("essays",rawEssays)}save();status="백업을 불러왔어요.";render()}catch(err){status="백업 파일을 읽지 못했어요.";render()}}});
-document.addEventListener("change",e=>{if(e.target.classList.contains("label-input")){const ed=edOf(ui.id);ed.labels[e.target.dataset.i]=e.target.value.trim();ed.u=Date.now();save()}});
+document.addEventListener("change",e=>{if(e.target.id==="scopeArg"){startDrill(drill.scope,e.target.value);render();return}if(e.target.classList.contains("label-input")){const ed=edOf(ui.id);ed.labels[e.target.dataset.i]=e.target.value.trim();ed.u=Date.now();save()}});
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s||s.isCollapsed)return;const t=s.toString().trim();const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);const body=n&&n.closest(".en-body");if(t&&body&&t.length<=120)ui.sel={text:t,p:+body.dataset.p}});
-addEventListener("hashchange",()=>{ui.sheet=null;render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{ui.sheet=null;if(drill&&drill.i>=drill.queue.length)startDrill(drill.scope,drill.arg);render();scrollTo(0,0)});
 render();pull();
 
 </script>
