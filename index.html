@@ -156,6 +156,11 @@ button.chip{min-height:34px;font-size:14px;border-radius:999px;padding:0 12px}
 .picked{display:grid;gap:6px}.pick-done{border:1px solid var(--blue);background:var(--blueSoft);border-radius:10px}
 .blank-in{display:inline-block;width:auto;max-width:100%;margin:2px 0;padding:4px 8px;font-size:15px}
 .good{color:var(--ok)}.bad s{color:var(--mute);text-decoration-color:var(--coral)}.bad b{color:var(--coral)}
+.say-btn{float:right;min-height:36px;padding:0 12px;font-size:14px;margin:-4px 0 6px 8px}
+.say-btn.on{border-color:var(--blue);color:var(--blue)}
+.ln-sent{border-radius:4px;transition:background .2s}
+.ln-sent[data-act]{cursor:pointer}
+.ln-sent.speaking{background:var(--blueSoft);box-shadow:0 0 0 3px var(--blueSoft)}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
 </head>
@@ -271,6 +276,18 @@ function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14)
  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">백업</h2><div class="btns" style="padding-top:0"><button data-act="backup">백업 파일 받기</button><label class="btn">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label></div></div>
  <h2>최근 기록</h2>${ds.length?`<div class="list">${ds.map(d=>{const es=progress.logs[d];const c=k=>es.filter(e=>e.what===k).length;return `<div class="card" style="padding:14px 18px"><b>${d}</b> <span class="mute small">카드 ${c("card")} · 다시 짜보기 ${c("rebuild")}</span></div>`}).join("")}</div>`:`<div class="empty">아직 기록이 없어요.</div>`}`}
 
+/* ---------- 듣기 (브라우저 음성) ---------- */
+const RATES=[[.95,"보통"],[.8,"느리게"],[1.1,"빠르게"]];
+let rateI=LS.get("rate",0)%RATES.length;
+const say={p:null,j:0,only:false,n:0};
+const canSay=()=>!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+function pickVoice(){const vs=speechSynthesis.getVoices()||[];const nice=/Google|Natural|Daniel|Serena|Libby|Sonia|Samantha|Aria|Jenny/i;
+ for(const re of [/^en[-_]GB/i,/^en[-_]US/i,/^en/i]){const v=vs.filter(x=>re.test(x.lang));if(v.length)return v.find(x=>nice.test(x.name))||v[0]}return null}
+function stopSay(){if(say.p===null)return;say.p=null;say.n++;try{speechSynthesis.cancel()}catch(e){}}
+function speakSent(e,p,j,only){if(!canSay())return;try{speechSynthesis.cancel()}catch(err){}
+ const n=++say.n;Object.assign(say,{p,j,only,n});const u=new SpeechSynthesisUtterance(e.paragraphs[p].sentences[j]);u.lang="en-GB";u.rate=RATES[rateI][0];const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}
+ u.onend=()=>{if(say.n!==n)return;if(!only&&j+1<e.paragraphs[p].sentences.length)speakSent(e,p,j+1,false);else{say.p=null;render()}};
+ u.onerror=()=>{if(say.n===n){say.p=null;render()}};speechSynthesis.speak(u);render()}
 /* ---------- 에세이 ---------- */
 const ui={id:null,open:{},edit:false,sheet:null,sel:null,adding:false};
 const bmKey=(id,en)=>id+"|"+en;
@@ -284,13 +301,13 @@ function vEssay(id){const e=essayById(id);if(!e)return `<h1>에세이</h1>${subN
  if(ui.id!==id){Object.assign(ui,{id,open:{},edit:false,sheet:null,sel:null,adding:false})}
  const paras=e.paragraphs.map((p,i)=>{const open=ui.open[i]||ui.edit;const mine=e.expressions.map((x,j)=>({x,j})).filter(o=>o.x.p===i);
   return `<section class="card para${open?" open":""}" data-i="${i}">
-  <div class="para-head" data-act="togglePara" data-i="${i}"><span class="tag">${esc(p.roleKo)}</span> ${ui.edit?`<input class="field label-input" data-i="${i}" value="${esc(p.labelKo)}">`:`<b>${esc(p.labelKo)}</b>`}<p class="mute" style="margin:6px 0 0">${esc(p.outlineKo)}</p>${open?"":`<p class="small" style="margin:8px 0 0;color:var(--blue)">탭해서 영어 문단 보기</p>`}</div>
-  <div class="en en-body" data-p="${i}" ${open?"":"hidden"}>${hlHtml(p.sentences.join(" "),e)}</div>
+  <div class="para-head" data-act="togglePara" data-i="${i}">${canSay()?`<button class="say-btn${say.p===i&&!say.only?" on":""}" data-act="sayPara" data-i="${i}">${say.p===i&&!say.only?"■ 멈추기":"▶ 듣기"}</button>`:""}<span class="tag">${esc(p.roleKo)}</span> ${ui.edit?`<input class="field label-input" data-i="${i}" value="${esc(p.labelKo)}">`:`<b>${esc(p.labelKo)}</b>`}<p class="mute" style="margin:6px 0 0">${esc(p.outlineKo)}</p>${open?"":`<p class="small" style="margin:8px 0 0;color:var(--blue)">탭해서 영어 문단 보기</p>`}</div>
+  <div class="en en-body" data-p="${i}" ${open?"":"hidden"}>${p.sentences.map((t,j)=>`<span class="ln-sent${say.p===i&&say.j===j?" speaking":""}"${!ui.edit&&canSay()?` data-act="saySent" data-p="${i}" data-j="${j}"`:""}>${hlHtml(t,e)}</span>`).join(" ")}</div>
   ${ui.edit&&mine.length?`<div class="chips" style="margin-top:12px">${mine.map(o=>`<span class="chip small">${esc(o.x.en)} <button class="rm" data-act="rmExpr" data-en="${esc(o.x.en)}" title="빼기">✕</button></span>`).join("")}</div>`:""}</section>`}).join("");
  const x=ui.sheet!=null?e.expressions[ui.sheet]:null;
  return `<h1>#${esc(e.id)} ${esc(e.topicKo)}</h1>${subNav("essay")}
  <div class="card question"><p class="en" style="font-weight:600;margin:0">${esc(e.question)}</p><details style="margin-top:8px"><summary class="small">한국어 뜻</summary><p style="margin:6px 0 0">${esc(e.questionKo)}</p></details></div>
- <div class="btns" style="padding-top:14px"><button data-act="openAll">모두 펼치기</button><button data-act="editMode" class="${ui.edit?"pri":""}">${ui.edit?"고치기 끝":"고치기"}</button><a class="btn" href="#rebuild-${esc(e.id)}">다시 짜보기</a></div>
+ <div class="btns" style="padding-top:14px"><button data-act="openAll">모두 펼치기</button>${canSay()?`<button data-act="rate">속도: ${RATES[rateI][1]}</button>`:""}<button data-act="editMode" class="${ui.edit?"pri":""}">${ui.edit?"고치기 끝":"고치기"}</button><a class="btn" href="#rebuild-${esc(e.id)}">다시 짜보기</a></div>
  <p class="legend small mute"><span class="hl hl-link">연결어</span> <span class="hl hl-topic">주제 어휘</span> <span class="hl hl-frame">문장 틀</span> · 표현을 누르면 뜻과 예문이 나와요.</p>
  ${ui.edit?`<div class="card editbar"><p class="small" style="margin:0">영어 문단에서 표현으로 저장할 부분을 드래그해서 고른 뒤 눌러 주세요.</p><div class="btns" style="padding-top:10px"><button id="addSel" data-act="addSel">선택한 부분을 표현으로 저장</button></div>
   ${ui.adding&&ui.sel?`<div class="addform"><p style="margin:8px 0 4px"><b class="en">${esc(ui.sel.text)}</b></p><input class="field" id="addKo" placeholder="한국어 뜻"><select class="field" id="addKind">${Object.entries(KIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><div class="btns" style="padding-top:10px"><button class="pri" data-act="addSave">저장</button><button data-act="addCancel">취소</button></div></div>`:ui.adding?`<p class="small" style="color:var(--coral);margin:8px 0 0">먼저 영어 문단에서 글자를 드래그해 주세요.</p>`:""}</div>`:""}
@@ -363,6 +380,9 @@ const ACT={
  importOld(){sync.token=oldToken();LS.set("sync",sync);status="동기화 중…";render();pull()},
  syncNow(){status="동기화 중…";render();pull().then(push)},
 
+ sayPara(b){const i=+b.dataset.i;if(say.p===i&&!say.only){stopSay();render();return}speakSent(essayById(ui.id),i,0,false)},
+ saySent(b){const p=+b.dataset.p,j=+b.dataset.j;if(say.p===p&&say.j===j&&say.only){stopSay();render();return}speakSent(essayById(ui.id),p,j,true)},
+ rate(){rateI=(rateI+1)%RATES.length;LS.set("rate",rateI);render()},
  togglePara(b,ev){if(ui.edit||ev.target.closest("input"))return;const i=b.dataset.i;ui.open[i]=!ui.open[i];render()},
  openAll(){const e=essayById(ui.id);e.paragraphs.forEach((_,i)=>ui.open[i]=true);render()},
  editMode(){ui.edit=!ui.edit;ui.adding=false;render()},
@@ -392,7 +412,7 @@ document.addEventListener("change",async e=>{if(e.target.id==="restore"){const f
 document.addEventListener("change",e=>{if(e.target.id==="scopeArg"){startDrill(drill.scope,e.target.value);render();return}if(e.target.classList.contains("label-input")){const ed=edOf(ui.id);ed.labels[e.target.dataset.i]=e.target.value.trim();ed.u=Date.now();save()}});
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s||s.isCollapsed)return;const t=s.toString().trim();const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);const body=n&&n.closest(".en-body");if(t&&body&&t.length<=120)ui.sel={text:t,p:+body.dataset.p}});
 document.addEventListener("input",e=>{if(e.target.classList.contains("blank-in")&&rb)rb.answers[e.target.dataset.x]=e.target.value});
-addEventListener("hashchange",()=>{ui.sheet=null;if(drill&&drill.i>=drill.queue.length)startDrill(drill.scope,drill.arg);render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{ui.sheet=null;stopSay();if(drill&&drill.i>=drill.queue.length)startDrill(drill.scope,drill.arg);render();scrollTo(0,0)});
 render();pull();
 
 </script>

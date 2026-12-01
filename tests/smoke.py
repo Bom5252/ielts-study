@@ -184,6 +184,42 @@ def oldtoken(b, url):
     check("가져온 뒤 동기화 실행", "동기화됨" in p.inner_text("#syncStatus") or "essays.json" in p.inner_text("#syncStatus"), p.inner_text("#syncStatus"))
     check("토큰 있으면 버튼 숨김", p.locator("[data-act=importOld]").count() == 0)
 
+FAKE_TTS = """(()=>{const said=[];window.__said=said;let cur=null;
+ window.SpeechSynthesisUtterance=function(t){this.text=t};
+ Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Fake UK',lang:'en-GB'},{name:'Fake US',lang:'en-US'}],
+  speak(u){said.push({text:u.text,rate:u.rate,voice:u.voice&&u.voice.name});cur=u},cancel(){window.__cancelled=(window.__cancelled||0)+1;cur=null},speaking:false},configurable:true});
+ window.__finish=()=>{const u=cur;cur=null;u&&u.onend&&u.onend()}})();"""
+
+def listen(b, url):
+    p, errs = page_with(b, url, extra=FAKE_TTS)
+    go(p, "#essay-901")
+    s1 = p.evaluate("essayById('901').paragraphs[1].sentences")
+    p.locator(".para").nth(1).locator("[data-act=sayPara]").click(); p.wait_for_timeout(50)
+    check("문단 듣기: 첫 문장부터", p.evaluate("__said.map(s=>s.text)") == [s1[0]], p.evaluate("__said"))
+    check("듣기 버튼 눌러도 문단 안 펼쳐짐", p.locator(".para").nth(1).locator(".en-body:visible").count() == 0)
+    check("영국식 목소리 우선", p.evaluate("__said[0].voice") == "Fake UK")
+    check("버튼이 멈추기로", "멈추기" in p.locator(".para").nth(1).locator("[data-act=sayPara]").inner_text())
+    p.evaluate("__finish()"); p.wait_for_timeout(50)
+    check("끝나면 다음 문장", p.evaluate("__said.length") == 2 and p.evaluate("__said[1].text") == s1[1])
+    p.click("text=모두 펼치기")
+    check("읽는 문장 표시", p.locator(".para >> nth=1").locator(".ln-sent.speaking").inner_text().strip() == s1[1])
+    p.locator(".para").nth(1).locator("[data-act=sayPara]").click(); p.wait_for_timeout(50)
+    check("멈추기 → 표시 사라짐", p.locator(".ln-sent.speaking").count() == 0 and p.evaluate("window.__cancelled") >= 1)
+    n = p.evaluate("__said.length"); p.evaluate("__finish()"); p.wait_for_timeout(50)
+    check("멈춘 뒤엔 이어 읽지 않음", p.evaluate("__said.length") == n)
+    p.locator(".para").nth(2).locator(".ln-sent").nth(1).dispatch_event("click"); p.wait_for_timeout(50)
+    s2 = p.evaluate("essayById('901').paragraphs[2].sentences")
+    check("문장 탭 → 그 문장만", p.evaluate("__said[__said.length-1].text") == s2[1])
+    p.evaluate("__finish()"); p.wait_for_timeout(50)
+    check("한 문장만 읽고 멈춤", p.evaluate("__said[__said.length-1].text") == s2[1])
+    p.click("text=속도"); 
+    p.locator(".para").nth(3).locator("[data-act=sayPara]").click(); p.wait_for_timeout(50)
+    check("속도 바꾸기", p.evaluate("__said[__said.length-1].rate") != 0.95)
+    check("듣기 콘솔 에러 없음", not errs, errs)
+    p2, _ = page_with(b, url, extra="Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true});")
+    go(p2, "#essay-901")
+    check("음성 미지원 브라우저 → 버튼 없음", p2.locator("[data-act=sayPara]").count() == 0)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -193,7 +229,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()
