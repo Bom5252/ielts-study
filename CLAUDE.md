@@ -19,6 +19,8 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
      - `labelKo`: 문단 역할 (예: "문제 재진술 + 입장", "주장 + 근거 + 예시")
      - `outlineKo`: 문단 내용 한국어 한 줄 (다시 짜보기에서 순서 맞추기에 쓰임, 서로 구별되게)
      - `sentences`: 영어 문장 배열, 원문 그대로 한 문장씩
+     - `sentencesKo`: 문장마다 자연스러운 한국어 해석 (개수 같게, 영작 연습 문제로 쓰임)
+   - `review`: {bandKo: 밴드 판단 한두 문장(추정임을 밝힘), good: [], weak: [], tips: []} — 솔직하게, 아쉬운 점은 구체적으로
    - `expressions`: **12~20개**, 세 종류가 고루 섞이게
      - `kind`: `link`(연결어) / `topic`(주제 어휘·콜로케이션) / `frame`(다른 주제에도 쓰는 문장 틀)
      - `en`: 표현(에세이 속 형태), `ko`: 뜻, `note`: 쓰임 설명(한국어, 짧게), `p`: 나오는 문단 번호(0부터)
@@ -35,6 +37,8 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
 
 ## 화면 원칙 (사용자 요청)
 - 영어 문단은 처음에 가린다. 에세이 목록에는 영어 문제를 보이지 않는다.
+- 문단 펼치면 "한국어 해석"(sentencesKo), 맨 아래 "이 에세이 평가"(review: bandKo, good, weak, tips — Claude 추정임을 표시).
+- 써보기: 한 문장씩 필사(영어 보고) / 영작(sentencesKo 보고), 단어 단위 비교, 위치는 progress.write에.
 - 듣기: 문단마다 ▶ 듣기(문장 단위로 이어 읽고 읽는 문장 표시), 펼친 문장을 누르면 그 문장만. 브라우저 음성(speechSynthesis), 영국식 목소리 우선, 속도 3단계.
 - 상단 탭: 오늘 · 리딩 · 리스닝 · 스피킹 · 라이팅 · 기록. 라이팅 하위 탭: 에세이 · 표현 카드 · 다시 짜보기 · 북마크.
 - 디자인은 english-review 앱과 같게: Pretendard, 무채색 + 딥블루, 말하기 계열 버튼만 코랄.

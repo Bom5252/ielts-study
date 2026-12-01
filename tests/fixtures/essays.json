@@ -19,6 +19,10 @@
     "sentences": [
      "It is often argued that urban parks should be turned into vegetable gardens.",
      "I partly agree with this view."
+    ],
+    "sentencesKo": [
+     "흔히 도시 공원을 텃밭으로 바꿔야 한다고들 한다.",
+     "나는 이 견해에 부분적으로 동의한다."
     ]
    },
    {
@@ -30,6 +34,11 @@
      "On the one hand, community gardens provide fresh produce.",
      "For example, residents can share what they grow.",
      "However, however small, each plot needs care."
+    ],
+    "sentencesKo": [
+     "한편으로 공동체 텃밭은 신선한 농산물을 제공한다.",
+     "예를 들어 주민들은 기른 것을 나눌 수 있다.",
+     "하지만 아무리 작아도 각 구획은 손이 간다."
     ]
    },
    {
@@ -40,6 +49,10 @@
     "sentences": [
      "On the other hand, parks offer space to relax.",
      "This is because green areas reduce stress."
+    ],
+    "sentencesKo": [
+     "반면에 공원은 쉴 공간을 준다.",
+     "이는 녹지가 스트레스를 줄이기 때문이다."
     ]
    },
    {
@@ -49,6 +62,9 @@
     "outlineKo": "일부만 텃밭으로 바꾸는 게 좋다",
     "sentences": [
      "In conclusion, only part of each park should be converted."
+    ],
+    "sentencesKo": [
+     "결론적으로 각 공원의 일부만 바꿔야 한다."
     ]
    }
   ],
@@ -173,7 +189,19 @@
      }
     ]
    }
-  ]
+  ],
+  "review": {
+   "bandKo": "7.0 정도로 보인다(시험관 판정 아님).",
+   "good": [
+    "구조가 문제 유형에 맞다."
+   ],
+   "weak": [
+    "예시가 부족하다."
+   ],
+   "tips": [
+    "본론마다 예시 한 문장을 넣어 보자."
+   ]
+  }
  },
  {
   "id": "902",
@@ -194,6 +222,9 @@
     "outlineKo": "손글씨 감소는 대체로 부정적",
     "sentences": [
      "Fewer people write by hand these days."
+    ],
+    "sentencesKo": [
+     "요즘은 손으로 쓰는 사람이 줄었다."
     ]
    },
    {
@@ -203,6 +234,9 @@
     "outlineKo": "학교에서 손글씨를 지켜야 한다",
     "sentences": [
      "To sum up, schools should keep teaching handwriting."
+    ],
+    "sentencesKo": [
+     "요약하면 학교는 손글씨 교육을 계속해야 한다."
     ]
    }
   ],

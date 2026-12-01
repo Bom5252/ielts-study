@@ -29,3 +29,11 @@ test('mergeProgress: bmMeta newest t wins; rebuild dates union', () => { const m
 test('mergeProgress: missing remote keeps local', () => { const loc = {srs:{cards:{a:{seen:1,due:1}}}}; const m = L.mergeProgress(loc, null); assert.equal(m.srs.cards.a.seen, 1); });
 test('clozeOf: answer is the form used in the sentence', () => { const z = L.clozeOf(F[0], 1); assert.equal(z.answer, 'community gardens'); assert.equal(z.en, 'community garden'); });
 test('isCorrect: curly apostrophe and accents', () => { assert.ok(L.isCorrect('it’s widely believed', "it's widely believed")); assert.ok(L.isCorrect('naïve', 'naive')); });
+test('wordDiff: missing words marked, order kept', () => { const d = L.wordDiff('Prisons focus on punishment', 'Prisons often focus more on punishment than reform.');
+  assert.deepEqual(d.map(x=>x.t), ['same','miss','same','miss','same','same','miss','miss']); assert.equal(d[7].w, 'reform.'); });
+test('wordDiff: extra and wrong words', () => { const d = L.wordDiff('Prisons very often focusing on it', 'Prisons often focus on it');
+  assert.deepEqual(d.filter(x=>x.t==='extra').map(x=>x.w), ['very','focusing']); assert.deepEqual(d.filter(x=>x.t==='miss').map(x=>x.w), ['focus']); });
+test('wordDiff: case, punctuation, curly apostrophe ignored', () => { const d = L.wordDiff('it’s A SIGNIFICANT concern', "It's a significant concern."); assert.ok(d.every(x=>x.t==='same')); });
+test('wordDiff: empty input → all missing', () => { assert.ok(L.wordDiff('', 'a b').every(x=>x.t==='miss')); });
+test('diffScore: share of model words matched', () => { assert.equal(L.diffScore(L.wordDiff('a b', 'a b c d')), 0.5); assert.equal(L.diffScore(L.wordDiff('a b', 'a b')), 1); });
+test('mergeProgress: write progress newest u wins', () => { const m = L.mergeProgress({write:{'901':{u:1,copy:{i:2}}}}, {write:{'901':{u:5,copy:{i:7}},'902':{u:1}}}); assert.equal(m.write['901'].copy.i, 7); assert.ok(m.write['902']); });

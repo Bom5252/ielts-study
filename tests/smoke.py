@@ -42,7 +42,7 @@ def shell(b, url):
     go(p, "#log"); check("기록: 토큰 입력칸", p.locator("#tok").count() == 1)
     check("기록: 저장소 기본값", p.input_value("#repo") == "bom5252/ielts-study-data")
     go(p, "#writing"); sub = p.locator("nav.sub a").all_inner_texts()
-    check("라이팅 하위 탭", sub == ["에세이", "표현 카드", "다시 짜보기", "북마크"], sub)
+    check("라이팅 하위 탭", sub == ["에세이", "표현 카드", "다시 짜보기", "써보기", "북마크"], sub)
     check("콘솔 에러 없음", not errs, errs)
     p2, errs2 = page_with(b, url, essays=False)
     go(p2, "#writing"); check("토큰·캐시 없음 → 안내", "기록 탭" in p2.inner_text("main"))
@@ -220,6 +220,51 @@ def listen(b, url):
     go(p2, "#essay-901")
     check("음성 미지원 브라우저 → 버튼 없음", p2.locator("[data-act=sayPara]").count() == 0)
 
+def extras(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#essay-901")
+    check("해석은 영어 펼치기 전엔 안 보임", p.locator(".ko-tr:visible").count() == 0)
+    p.click("text=모두 펼치기")
+    check("문단마다 해석 토글", p.locator(".para .ko-tr").count() == 4)
+    p.locator(".para").nth(1).locator(".ko-tr summary").click()
+    check("해석 내용", "신선한 농산물" in p.locator(".para").nth(1).locator(".ko-tr").inner_text())
+    rv = p.inner_text(".review")
+    check("평가 카드 맨 아래", "이 에세이 평가" in rv and "예시가 부족하다" in rv and "예시 한 문장" in rv)
+    go(p, "#essay-902"); check("평가 없으면 카드 없음", p.locator(".review").count() == 0)
+    check("평가·해석 콘솔 에러 없음", not errs, errs)
+
+def write(b, url):
+    p, errs = page_with(b, url, extra=FAKE_TTS)
+    go(p, "#writing"); sub = p.locator("nav.sub a").all_inner_texts()
+    check("하위 탭에 써보기", sub == ["에세이", "표현 카드", "다시 짜보기", "써보기", "북마크"], sub)
+    go(p, "#write"); check("써보기 목록", "도시 공원과 텃밭" in p.inner_text("main"))
+    go(p, "#write-901")
+    s0 = p.evaluate("essayById('901').paragraphs[0].sentences[0]")
+    check("필사: 영어 문장 보임", s0 in p.inner_text(".wprompt"))
+    p.fill("#wIn", s0.upper()); p.click("[data-act=wCheck]")
+    check("필사 정답 100%", "100%" in p.inner_text(".wresult"), p.inner_text(".wresult"))
+    p.click("[data-act=wNext]")
+    s1 = p.evaluate("essayById('901').paragraphs[0].sentences[1]")
+    check("다음 문장", s1 in p.inner_text(".wprompt") and "2 /" in p.inner_text(".wpos"))
+    p.reload(); p.wait_for_timeout(300)
+    check("위치 기억(새로고침)", s1 in p.inner_text(".wprompt"))
+    p.click("[data-act=wMode][data-m=trans]")
+    ko0 = p.evaluate("essayById('901').paragraphs[0].sentencesKo[0]")
+    pr = p.inner_text(".wprompt")
+    check("영작: 한국어만 보이고 영어 안 보임", ko0 in pr and s0 not in pr, pr)
+    p.click("[data-act=wHint]")
+    check("힌트: 이 문장의 표현", "It is often argued that" in p.inner_text(".whint"))
+    p.fill("#wIn", "It is argued that parks should be gardens")
+    p.click("[data-act=wCheck]")
+    res = p.inner_text(".wresult")
+    check("영작 비교: 모범 문장과 빠진 단어 표시", p.locator(".wresult .w-miss").count() >= 3 and "%" in res)
+    p.locator(".wresult [data-act=wSay]").click(); p.wait_for_timeout(50)
+    check("모범 문장 듣기", p.evaluate("__said[__said.length-1].text") == s0)
+    check("기록 남음", p.evaluate("Object.values(progress.logs).flat().filter(e=>e.what==='write').length") == 2)
+    go(p, "#write-902"); p.click("[data-act=wMode][data-m=trans]")
+    check("다른 에세이 영작도 동작", "요즘은 손으로" in p.inner_text(".wprompt"))
+    check("써보기 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -229,7 +274,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()

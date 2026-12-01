@@ -18,7 +18,11 @@ for (const e of essays) {
     if (!ROLES.includes(p.role)) errs.push(`${at} p${i}: bad role "${p.role}"`);
     if (!Array.isArray(p.sentences) || !p.sentences.length) errs.push(`${at} p${i}: missing sentences`);
     for (const k of ['roleKo', 'labelKo', 'outlineKo']) if (!p[k]) errs.push(`${at} p${i}: missing ${k}`);
+    if (!p.sentencesKo) warns.push(`${at} p${i}: warn missing sentencesKo (해석·영작 연습에 필요)`);
+    else if (!Array.isArray(p.sentencesKo) || p.sentencesKo.length !== (p.sentences || []).length || p.sentencesKo.some(t => !t)) errs.push(`${at} p${i}: sentencesKo must have one Korean line per sentence`);
   });
+  if (!e.review) warns.push(`${at}: warn missing review`);
+  else { const r = e.review; if (typeof r.bandKo !== 'string' || !['good', 'weak', 'tips'].every(k => Array.isArray(r[k]) && r[k].every(t => typeof t === 'string' && t))) errs.push(`${at}: review needs bandKo (text) and good/weak/tips (lists of text)`); }
   const ex = e.expressions || [];
   if (ex.length < 12 || ex.length > 20) warns.push(`${at}: warn ${ex.length} expressions (aim 12-20)`);
   for (const x of ex) {
