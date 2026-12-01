@@ -78,6 +78,41 @@ def sync(b, url):
     p2.goto(url + "#writing"); p2.wait_for_timeout(400)
     check("401이어도 화면 정상", "기록 탭" in p2.inner_text("main"))
 
+def essay(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#writing"); m = p.inner_text("main")
+    check("목록에 영어 문제 없음", "Some people think" not in m and "Handwriting" not in m)
+    check("목록 숙련도 점 4개", p.locator(".essay-row").first.locator(".dots i").count() == 4)
+    go(p, "#essay-901")
+    check("문제 표시", "vegetable gardens" in p.inner_text(".question"))
+    check("문단 4개", p.locator(".para").count() == 4)
+    check("영어 문단 처음엔 가려짐", p.locator(".para .en-body:visible").count() == 0)
+    p.locator(".para").nth(1).locator(".para-head").click()
+    check("탭하면 펼침", p.locator(".para .en-body:visible").count() == 1)
+    p.click("text=모두 펼치기")
+    check("모두 펼치기", p.locator(".para .en-body:visible").count() == 4)
+    want = p.evaluate("(()=>{const e=essayById('901');return e.paragraphs.reduce((n,q)=>n+highlight(q.sentences.join(' '),e.expressions).filter(s=>s.x!==undefined).length,0)})()")
+    check("하이라이트 수 = 매치 수", p.locator(".para .hl").count() == want, f"{p.locator('.para .hl').count()} vs {want}")
+    check("종류별 클래스", p.locator(".para .hl-frame").count() >= 1 and p.locator(".para .hl-link").count() >= 1 and p.locator(".para .hl-topic").count() >= 1)
+    p.locator(".para .hl-frame").first.click()
+    sh = p.inner_text("#sheet")
+    check("표현 시트: 뜻·예문 2개", "흔히" in sh and "exams are unfair" in sh and "cars should be banned" in sh)
+    p.click("#sheet [data-act=star]"); p.wait_for_timeout(100)
+    go(p, "#bookmarks")
+    check("북마크 탭에 나옴", "It is often argued that" in p.inner_text("main"))
+    go(p, "#essay-901"); p.click("text=모두 펼치기"); p.click("[data-act=editMode]")
+    p.fill(".label-input >> nth=1", "바뀐 라벨"); p.locator(".label-input").nth(1).dispatch_event("change")
+    p.locator(".rm[data-en='However']").click(); p.wait_for_timeout(100)
+    p.evaluate("""(()=>{const el=[...document.querySelectorAll('.para')][1].querySelector('.en-body');const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const i=n.data.indexOf('residents');if(i>=0){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+9);getSelection().removeAllRanges();getSelection().addRange(r);break}}})()""")
+    p.wait_for_timeout(100); p.click("#addSel")
+    p.fill("#addKo", "주민"); p.select_option("#addKind", "topic"); p.click("[data-act=addSave]")
+    p.reload(); p.wait_for_timeout(300); p.click("text=모두 펼치기")
+    hls = p.locator(".para .hl").all_inner_texts()
+    check("빼기 유지(새로고침 후)", not any(t.lower() == "however" for t in hls), hls)
+    check("선택 → 표현 추가 유지", "residents" in hls, hls)
+    check("라벨 수정 유지", "바뀐 라벨" in p.inner_text(".para >> nth=1"))
+    check("에세이 화면 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -87,7 +122,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()

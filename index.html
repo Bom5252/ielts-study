@@ -127,6 +127,27 @@ nav.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px;min-height:0}
 nav.sub a{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:14px}
 nav.sub a.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 button,.btn{font-size:15px;font-weight:600;line-height:1}
+.essay-row{display:block;text-decoration:none;color:inherit;padding:18px 20px}
+.essay-row:hover{border-color:var(--blue)}
+.dots{display:inline-flex;gap:3px;align-items:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--blue)}
+.done{color:var(--ok);font-weight:600}
+.question{margin-top:4px}
+.para-head{cursor:pointer}
+.para .en-body{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:17px;line-height:1.8}
+.hl{border-radius:4px;padding:0 2px;cursor:pointer}
+.hl-link{color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.hl-topic{background:var(--soft);box-shadow:inset 0 -2px 0 var(--mute)}
+.hl-frame{background:var(--blueSoft);color:var(--blue);font-weight:600}
+.legend{margin:10px 0 0}.legend .hl{cursor:default}
+.label-input{display:inline-block;width:auto;min-width:60%;margin:0 0 0 6px;padding:6px 10px}
+.rm{min-height:28px;padding:0 6px;border:0;background:none;color:var(--mute)}
+.editbar{margin-top:14px;border-color:var(--blue)}
+.addform .field{margin-top:8px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:70vh;overflow:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 28px;box-shadow:0 -12px 32px -16px rgb(0 0 0/.3)}
+@media(min-width:761px){.sheet{left:auto;right:24px;bottom:24px;width:420px;border:1px solid var(--line);border-radius:16px}}
+.sheet button{min-height:40px;padding:0 10px}
+.star{font-size:20px;color:var(--blue);border:0;background:none}
+.ex{padding:10px 12px;border-radius:10px;background:var(--bg);display:block}.ex .tag{display:inline-block;width:auto}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
 </head>
@@ -228,7 +249,6 @@ function vToday(){const cs=allCards(),due=dueCards(cs,progress.srs,Date.now()).l
 const soon=t=>`<h1>${t}</h1><div class="empty" style="margin-top:22px"><b>준비 중이에요.</b><br>라이팅부터 만들고, ${t}은 자료가 준비되면 붙일게요.</div>`;
 
 function vWriting(){const es=essays();return `<h1>라이팅</h1>${subNav("writing")}`+(es.length?`<div class="list">${es.map(essayRow).join("")}</div>`:noEssays())}
-function essayRow(e){return `<a class="card" style="text-decoration:none;color:inherit;padding:18px 20px" href="#essay-${esc(e.id)}"><div class="row"><span class="tag">#${esc(e.id)}</span><b>${esc(e.topicKo)}</b></div></a>`}
 
 function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14);
  return `<h1>기록</h1><p class="mute">다른 기기와 기록을 맞추고, 에세이를 불러와요.</p>
@@ -240,7 +260,39 @@ function vLog(){const ds=Object.keys(progress.logs).sort().reverse().slice(0,14)
  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">백업</h2><div class="btns" style="padding-top:0"><button data-act="backup">백업 파일 받기</button><label class="btn">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label></div></div>
  <h2>최근 기록</h2>${ds.length?`<div class="list">${ds.map(d=>{const es=progress.logs[d];const c=k=>es.filter(e=>e.what===k).length;return `<div class="card" style="padding:14px 18px"><b>${d}</b> <span class="mute small">카드 ${c("card")} · 다시 짜보기 ${c("rebuild")}</span></div>`}).join("")}</div>`:`<div class="empty">아직 기록이 없어요.</div>`}`}
 
-const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,log:vLog};
+/* ---------- 에세이 ---------- */
+const ui={id:null,open:{},edit:false,sheet:null,sel:null,adding:false};
+const bmKey=(id,en)=>id+"|"+en;
+const isBm=k=>!!(progress.bmMeta[k]&&progress.bmMeta[k].on);
+const mastery=e=>{const cs=cardsOf([e]);return cs.length?cs.filter(c=>((progress.srs.cards[c.id]||{}).box||0)>=3).length/cs.length:0};
+const dots=r=>`<span class="dots" title="숙련도 ${Math.round(r*100)}%">${[0,1,2,3].map(i=>`<i class="${r*4>i+.001?"on":""}"></i>`).join("")}</span>`;
+function essayRow(e){const done=(progress.rebuild[e.id]||{}).dates?.length;return `<a class="card essay-row" href="#essay-${esc(e.id)}"><div class="row"><span class="tag">#${esc(e.id)}</span><b>${esc(e.topicKo)}</b></div><div class="row small mute" style="margin-top:6px">${dots(mastery(e))}<span>표현 ${e.expressions.length}개</span>${done?`<span class="done">다시 짜보기 ✓</span>`:""}</div></a>`}
+const edOf=id=>progress.edits[id]||(progress.edits[id]={labels:{},removed:[],added:[],u:0});
+const hlHtml=(text,e)=>highlight(text,e.expressions).map(s=>s.x===undefined?esc(s.t):`<span class="hl hl-${esc(e.expressions[s.x].kind)}" data-act="sheet" data-x="${s.x}">${esc(s.t)}</span>`).join("");
+function vEssay(id){const e=essayById(id);if(!e)return `<h1>에세이</h1>${subNav("essay")}${rawEssays.length?`<div class="empty">#${esc(id)} 에세이를 찾을 수 없어요.</div>`:noEssays()}`;
+ if(ui.id!==id){Object.assign(ui,{id,open:{},edit:false,sheet:null,sel:null,adding:false})}
+ const paras=e.paragraphs.map((p,i)=>{const open=ui.open[i]||ui.edit;const mine=e.expressions.map((x,j)=>({x,j})).filter(o=>o.x.p===i);
+  return `<section class="card para${open?" open":""}" data-i="${i}">
+  <div class="para-head" data-act="togglePara" data-i="${i}"><span class="tag">${esc(p.roleKo)}</span> ${ui.edit?`<input class="field label-input" data-i="${i}" value="${esc(p.labelKo)}">`:`<b>${esc(p.labelKo)}</b>`}<p class="mute" style="margin:6px 0 0">${esc(p.outlineKo)}</p>${open?"":`<p class="small" style="margin:8px 0 0;color:var(--blue)">탭해서 영어 문단 보기</p>`}</div>
+  <div class="en en-body" data-p="${i}" ${open?"":"hidden"}>${hlHtml(p.sentences.join(" "),e)}</div>
+  ${ui.edit&&mine.length?`<div class="chips" style="margin-top:12px">${mine.map(o=>`<span class="chip small">${esc(o.x.en)} <button class="rm" data-act="rmExpr" data-en="${esc(o.x.en)}" title="빼기">✕</button></span>`).join("")}</div>`:""}</section>`}).join("");
+ const x=ui.sheet!=null?e.expressions[ui.sheet]:null;
+ return `<h1>#${esc(e.id)} ${esc(e.topicKo)}</h1>${subNav("essay")}
+ <div class="card question"><p class="en" style="font-weight:600;margin:0">${esc(e.question)}</p><details style="margin-top:8px"><summary class="small">한국어 뜻</summary><p style="margin:6px 0 0">${esc(e.questionKo)}</p></details></div>
+ <div class="btns" style="padding-top:14px"><button data-act="openAll">모두 펼치기</button><button data-act="editMode" class="${ui.edit?"pri":""}">${ui.edit?"고치기 끝":"고치기"}</button><a class="btn" href="#rebuild-${esc(e.id)}">다시 짜보기</a></div>
+ <p class="legend small mute"><span class="hl hl-link">연결어</span> <span class="hl hl-topic">주제 어휘</span> <span class="hl hl-frame">문장 틀</span> · 표현을 누르면 뜻과 예문이 나와요.</p>
+ ${ui.edit?`<div class="card editbar"><p class="small" style="margin:0">영어 문단에서 표현으로 저장할 부분을 드래그해서 고른 뒤 눌러 주세요.</p><div class="btns" style="padding-top:10px"><button id="addSel" data-act="addSel">선택한 부분을 표현으로 저장</button></div>
+  ${ui.adding&&ui.sel?`<div class="addform"><p style="margin:8px 0 4px"><b class="en">${esc(ui.sel.text)}</b></p><input class="field" id="addKo" placeholder="한국어 뜻"><select class="field" id="addKind">${Object.entries(KIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><div class="btns" style="padding-top:10px"><button class="pri" data-act="addSave">저장</button><button data-act="addCancel">취소</button></div></div>`:ui.adding?`<p class="small" style="color:var(--coral);margin:8px 0 0">먼저 영어 문단에서 글자를 드래그해 주세요.</p>`:""}</div>`:""}
+ <div class="list" style="margin-top:14px">${paras}</div>
+ <div id="sheet" class="sheet" ${x?"":"hidden"}>${x?`<div class="row" style="justify-content:space-between;align-items:center"><span class="tag">${KIND[x.kind]||""}</span><span><button data-act="star" class="star" aria-label="북마크">${isBm(bmKey(e.id,x.en))?"★":"☆"}</button><button data-act="closeSheet" aria-label="닫기">✕</button></span></div>
+  <p class="answer en" style="margin:10px 0 2px">${esc(x.en)}</p><p style="font-weight:600">${esc(x.ko)}</p>${x.note?`<p class="mute small">${esc(x.note)}</p>`:""}
+  ${(x.examples||[]).length?`<div class="list" style="gap:8px;margin-top:10px">${x.examples.map(s=>`<div class="ex"><span class="tag">${esc(s.topic||"")}</span><p class="en" style="margin:6px 0 2px">${hlHtml(s.en,{expressions:[x]})}</p><p class="mute small" style="margin:0">${esc(s.ko)}</p></div>`).join("")}</div>`:`<p class="mute small">예문이 없어요.</p>`}`:""}</div>`}
+
+function vBookmarks(){const es=essays();const items=[];for(const e of es)for(const x of e.expressions)if(isBm(bmKey(e.id,x.en)))items.push({e,x});
+ items.sort((a,b)=>(progress.bmMeta[bmKey(b.e.id,b.x.en)].t||0)-(progress.bmMeta[bmKey(a.e.id,a.x.en)].t||0));
+ return `<h1>북마크</h1>${subNav("bookmarks")}`+(items.length?`<div class="card">${items.map(({e,x})=>`<div class="expr"><div><b class="en">${esc(x.en)}</b><div class="mute">${esc(x.ko)}</div></div><div style="text-align:right"><a class="small" href="#essay-${esc(e.id)}">#${esc(e.id)}</a><br><button class="star" data-act="unstar" data-k="${esc(bmKey(e.id,x.en))}" aria-label="북마크 해제">★</button></div></div>`).join("")}</div>`:`<div class="empty">아직 북마크한 표현이 없어요.<br>에세이에서 표현을 누르고 ☆를 눌러 보세요.</div>`)}
+
+const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:()=>`<h1>표현 카드</h1>${subNav("cards")}`,rebuild:()=>`<h1>다시 짜보기</h1>${subNav("rebuild")}`,log:vLog};
 function render(){const r=route();const g=groupOf(r.v);
  document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS 공부</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
  const f=VIEWS[r.v]||vToday;document.getElementById("main").innerHTML=f(r.id)}
@@ -249,11 +301,27 @@ function render(){const r=route();const g=groupOf(r.v);
 const ACT={
  saveSync(){sync.repo=document.getElementById("repo").value.trim();sync.token=document.getElementById("tok").value.trim();LS.set("sync",sync);status="동기화 중…";render();pull()},
  syncNow(){status="동기화 중…";render();pull().then(push)},
+
+ togglePara(b,ev){if(ui.edit||ev.target.closest("input"))return;const i=b.dataset.i;ui.open[i]=!ui.open[i];render()},
+ openAll(){const e=essayById(ui.id);e.paragraphs.forEach((_,i)=>ui.open[i]=true);render()},
+ editMode(){ui.edit=!ui.edit;ui.adding=false;render()},
+ sheet(b){ui.sheet=+b.dataset.x;render()},
+ closeSheet(){ui.sheet=null;render()},
+ star(){const e=essayById(ui.id),x=e.expressions[ui.sheet],k=bmKey(e.id,x.en);progress.bmMeta[k]={on:!isBm(k),t:Date.now()};save();render()},
+ unstar(b){progress.bmMeta[b.dataset.k]={on:false,t:Date.now()};save();render()},
+ rmExpr(b){const ed=edOf(ui.id);ed.removed=[...new Set([...(ed.removed||[]),b.dataset.en])];ed.u=Date.now();save();render()},
+ addSel(){ui.adding=true;render()},
+ addCancel(){ui.adding=false;ui.sel=null;render()},
+ addSave(){const ko=document.getElementById("addKo").value.trim();if(!ko||!ui.sel)return;const ed=edOf(ui.id);const en=ui.sel.text;
+  ed.removed=(ed.removed||[]).filter(r=>r!==en);ed.added=(ed.added||[]).filter(a=>a.en!==en).concat([{en,ko,kind:document.getElementById("addKind").value,note:"",match:en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),p:ui.sel.p,examples:[],user:true}]);
+  ed.u=Date.now();ui.adding=false;ui.sel=null;save();render()},
  backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({progress,essays:rawEssays},null,1)],{type:"application/json"}));a.download="ielts-backup-"+ymd(Date.now())+".json";a.click()},
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
 document.addEventListener("change",async e=>{if(e.target.id==="restore"){const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.progress)progress=mergeProgress(progress,j.progress);if(Array.isArray(j.essays)&&j.essays.length){rawEssays=j.essays;LS.set("essays",rawEssays)}save();status="백업을 불러왔어요.";render()}catch(err){status="백업 파일을 읽지 못했어요.";render()}}});
-addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+document.addEventListener("change",e=>{if(e.target.classList.contains("label-input")){const ed=edOf(ui.id);ed.labels[e.target.dataset.i]=e.target.value.trim();ed.u=Date.now();save()}});
+document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s||s.isCollapsed)return;const t=s.toString().trim();const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);const body=n&&n.closest(".en-body");if(t&&body&&t.length<=120)ui.sel={text:t,p:+body.dataset.p}});
+addEventListener("hashchange",()=>{ui.sheet=null;render();scrollTo(0,0)});
 render();pull();
 
 </script>
