@@ -271,6 +271,23 @@ def write(b, url):
     check("다른 에세이 영작도 동작", "요즘은 손으로" in p.inner_text(".wprompt"))
     check("써보기 콘솔 에러 없음", not errs, errs)
 
+def nav(b, url):
+    p, errs = page_with(b, url)
+    for base, back in [("essay", "#writing"), ("rebuild", "#rebuild"), ("write", "#write")]:
+        go(p, f"#{base}-901")
+        check(f"{base}: 첫 에세이엔 이전 없음", p.locator(".lnav .lnav-btn.off", has_text="이전").count() == 1)
+        p.locator(".lnav a", has_text="다음").click(); p.wait_for_timeout(150)
+        check(f"{base}: 다음 → 902", p.evaluate("location.hash") == f"#{base}-902")
+        check(f"{base}: 마지막엔 다음 없음", p.locator(".lnav .lnav-btn.off", has_text="다음").count() == 1)
+        p.locator(".lnav a", has_text="이전").click(); p.wait_for_timeout(150)
+        check(f"{base}: 이전 → 901", p.evaluate("location.hash") == f"#{base}-901")
+        p.locator(".lnav a", has_text="목록").click(); p.wait_for_timeout(150)
+        check(f"{base}: 목록으로", p.evaluate("location.hash") == back)
+    go(p, "#essay-901")
+    bot = p.locator(".lnav-bot")
+    check("에세이 맨 아래 다음 카드(주제 표시)", bot.count() == 1 and "손글씨의 쇠퇴" in bot.inner_text())
+    check("이동 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -280,7 +297,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "nav": nav, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()
