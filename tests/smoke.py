@@ -34,6 +34,7 @@ def go(p, h): p.evaluate(f"location.hash='{h}'"); p.wait_for_timeout(150)
 
 def shell(b, url):
     p, errs = page_with(b, url)
+    check("앱 이름 IELTS Trainer", p.title() == "IELTS Trainer" and p.inner_text("nav .brand") == "IELTS Trainer", p.title())
     tabs = p.locator("nav.tabs a:not(.brand)").all_inner_texts()
     check("상단 탭 6개 순서", tabs == ["오늘", "리딩", "리스닝", "스피킹", "라이팅", "기록"], tabs)
     for h in ["#today", "#reading", "#listening", "#speaking", "#writing", "#log"]:

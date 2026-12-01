@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IELTS 공부</title>
+<title>IELTS Trainer</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* (english-review 앱 디자인을 그대로 가져옴)
@@ -416,7 +416,7 @@ function vWrite(id){if(!id){const es=essays();return `<h1>써보기</h1>${subNav
 
 const VIEWS={today:vToday,reading:()=>soon("리딩"),listening:()=>soon("리스닝"),speaking:()=>soon("스피킹"),writing:vWriting,essay:vEssay,bookmarks:vBookmarks,cards:vCards,rebuild:vRebuild,write:vWrite,log:vLog};
 function render(){const r=route();const g=groupOf(r.v);
- document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS 공부</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
+ document.getElementById("nav").innerHTML=`<a class="brand" href="#today">IELTS Trainer</a>`+TOP.map(([k,t])=>`<a href="#${k}" class="${g===k?"on":""}">${t}</a>`).join("");
  const f=VIEWS[r.v]||vToday;document.getElementById("main").innerHTML=f(r.id)}
 
 /* ---------- 이벤트 ---------- */

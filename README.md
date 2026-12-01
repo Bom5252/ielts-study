@@ -1,4 +1,4 @@
-# IELTS 공부
+# IELTS Trainer
 
 IELTS 아카데믹 라이팅 모범 에세이에서 구조와 표현을 익히는 개인용 웹앱.
 

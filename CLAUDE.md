@@ -1,4 +1,4 @@
-# IELTS 공부 — 작업 규칙
+# IELTS Trainer — 작업 규칙
 
 GitHub Pages 앱: https://bom5252.github.io/ielts-study/
 앱 = `index.html` 한 파일 (공개 저장소 `bom5252/ielts-study`).
