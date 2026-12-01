@@ -269,6 +269,22 @@
      }
     ]
    }
-  ]
+  ],
+  "revised": {
+   "fromBand": 6.0,
+   "by": "Claude",
+   "noteKo": "테스트용 고쳐 쓴 버전"
+  },
+  "original": {
+   "band": 6.0,
+   "paragraphs": [
+    [
+     "Less people write by hand now."
+    ],
+    [
+     "So schools must teach it."
+    ]
+   ]
+  }
  }
 ]

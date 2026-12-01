@@ -21,6 +21,7 @@ GitHub Pages 앱: https://bom5252.github.io/ielts-study/
      - `sentences`: 영어 문장 배열, 원문 그대로 한 문장씩
      - `sentencesKo`: 문장마다 자연스러운 한국어 해석 (개수 같게, 영작 연습 문제로 쓰임)
    - `videos`(선택): 사용자가 준 관련 영상 [{youtubeId(11자), title, channel, noteKo(내용 요약 + 에세이에 쓸 만한 점)}]
+   - 원본을 고쳐 쓴 경우: `revised`: {fromBand, by:"Claude", noteKo}, `original`: {band, paragraphs:[[원문 문장...]]} — 화면 위에 "원본 보기"로 접혀 나옴. review.weak에 [원본] 문제 → 고친 점을 적는다.
    - `review`: {bandKo: 밴드 판단 한두 문장(추정임을 밝힘), good: [], weak: [], tips: []} — 솔직하게, 아쉬운 점은 구체적으로
    - `expressions`: **12~20개**, 세 종류가 고루 섞이게
      - `kind`: `link`(연결어) / `topic`(주제 어휘·콜로케이션) / `frame`(다른 주제에도 쓰는 문장 틀)

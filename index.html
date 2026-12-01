@@ -221,6 +221,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(P+k);return v?JSON.parse(v):
 const ymd=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const band1=b=>{const n=Number(b);return isFinite(n)?n.toFixed(1):String(b??"")};
 const KIND={link:"연결어",topic:"주제 어휘",frame:"문장 틀"};
 
 let rawEssays=LS.get("essays",[]);
@@ -336,6 +337,7 @@ function vEssay(id){const e=essayById(id);if(!e)return `<h1>에세이</h1>${subN
  const x=ui.sheet!=null?e.expressions[ui.sheet]:null;
  return `${subNav("essay")}${lnavTop("essay","writing",e.id)}<h1>#${esc(e.id)} ${esc(e.topicKo)}</h1>
  <div class="card question"><p class="en" style="font-weight:600;margin:0">${esc(e.question)}</p><details style="margin-top:8px"><summary class="small">한국어 뜻</summary><p style="margin:6px 0 0">${esc(e.questionKo)}</p></details></div>
+ ${e.revised?`<details class="card revised" style="margin-top:10px"><summary class="small"><b>Claude가 ${esc(band1(e.revised.fromBand))} 샘플을 7.0 수준으로 고쳐 쓴 버전이에요.</b> 원본(${esc(band1(e.revised.fromBand))}) 보기</summary>${e.original&&Array.isArray(e.original.paragraphs)?`<div class="orig-body en" style="margin-top:10px">${e.original.paragraphs.map(q=>`<p>${esc(q.join(" "))}</p>`).join("")}</div><p class="small mute">무엇을 고쳤는지는 맨 아래 "이 에세이 평가"에 있어요.</p>`:""}</details>`:""}
  <div class="btns" style="padding-top:14px"><button data-act="openAll">모두 펼치기</button>${canSay()?`<button data-act="rate">속도: ${RATES[rateI][1]}</button>`:""}<button data-act="editMode" class="${ui.edit?"pri":""}">${ui.edit?"고치기 끝":"고치기"}</button><a class="btn" href="#rebuild-${esc(e.id)}">다시 짜보기</a></div>
  <p class="legend small mute"><span class="hl hl-link">연결어</span> <span class="hl hl-topic">주제 어휘</span> <span class="hl hl-frame">문장 틀</span> · 표현을 누르면 뜻과 예문이 나와요.</p>
  ${ui.edit?`<div class="card editbar"><p class="small" style="margin:0">영어 문단에서 표현으로 저장할 부분을 드래그해서 고른 뒤 눌러 주세요.</p><div class="btns" style="padding-top:10px"><button id="addSel" data-act="addSel">선택한 부분을 표현으로 저장</button></div>

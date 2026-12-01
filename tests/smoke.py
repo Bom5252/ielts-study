@@ -312,6 +312,16 @@ def vnotes(b, url):
     go(p, "#essay-902"); check("다른 에세이엔 안 보임(영상 없음)", p.locator(".vnote").count() == 0)
     check("메모 콘솔 에러 없음", not errs, errs)
 
+def revised(b, url):
+    p, errs = page_with(b, url)
+    go(p, "#essay-902")
+    check("고쳐 쓴 버전 안내", "6.0" in p.inner_text(".revised") and "Claude" in p.inner_text(".revised"))
+    check("원본은 접혀 있음", p.locator(".orig-body:visible").count() == 0)
+    p.click(".revised summary")
+    check("원본 펼치면 문단별 원문", "Less people write by hand now." in p.inner_text(".revised") and p.locator(".revised .orig-body p").count() == 2)
+    go(p, "#essay-901"); check("원본 없는 에세이엔 안내 없음", p.locator(".revised").count() == 0)
+    check("원본 콘솔 에러 없음", not errs, errs)
+
 def shots(b, url):
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
@@ -321,7 +331,7 @@ def shots(b, url):
             p.goto(url + "#" + h); p.wait_for_timeout(400); p.screenshot(path=f"/tmp/shot-{h}-{scheme}.png", full_page=True)
     check("스크린샷 저장", True)
 
-SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "nav": nav, "vnotes": vnotes, "shots": shots}
+SECTIONS = {"shell": shell, "sync": sync, "essay": essay, "cards": cards, "rebuild": rebuild, "oldtoken": oldtoken, "listen": listen, "extras": extras, "write": write, "nav": nav, "vnotes": vnotes, "revised": revised, "shots": shots}
 
 if __name__ == "__main__":
     url = serve()
